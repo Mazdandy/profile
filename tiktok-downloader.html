@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mazdandy | TikTok Video Downloader</title>
+    <meta name="description"
+        content="Unduh video TikTok tanpa watermark dan audio MP3 secara gratis. Tempel tautan video, lalu pilih format unduhan yang diinginkan.">
+    <link rel="canonical" href="https://loveonthe.cloud/tiktok-downloader.html">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://loveonthe.cloud/tiktok-downloader.html">
+    <meta property="og:title" content="TikTok Video Downloader">
+    <meta property="og:description"
+        content="Unduh video TikTok tanpa watermark dan audio MP3 secara gratis. Tempel tautan video, lalu pilih format unduhan yang diinginkan.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="TikTok Video Downloader">
+    <meta name="twitter:description"
+        content="Unduh video TikTok tanpa watermark dan audio MP3 secara gratis.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .downloader-hero {
+            padding: 40px 0 20px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+        .downloader-badge {
+            display: inline-block;
+            background: white;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--coral);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border: 2px solid rgba(255, 107, 107, 0.2);
+        }
+        .downloader-title {
+            font-family: 'Poppins', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--dark);
+            margin-bottom: 12px;
+        }
+        .downloader-title .highlight {
+            color: var(--coral);
+        }
+        .downloader-sub {
+            color: var(--gray);
+            font-size: 1.05rem;
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+        .downloader-card {
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 15px 35px rgba(41, 47, 54, 0.08);
+            border: 2px solid rgba(78, 205, 196, 0.2);
+            position: relative;
+            z-index: 10;
+            max-width: 700px;
+            margin: 0 auto 60px;
+        }
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 16px 20px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background: #f8f9fa;
+            color: var(--dark);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: var(--teal);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(78, 205, 196, 0.15);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 28px;
+            border-radius: 12px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        .btn-primary {
+            background: var(--coral);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+        }
+        .btn-teal {
+            background: var(--teal);
+            color: var(--dark);
+            box-shadow: 0 4px 15px rgba(78, 205, 196, 0.3);
+        }
+        .btn-teal:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(78, 205, 196, 0.4);
+        }
+        .result-container {
+            margin-top: 25px;
+            display: none;
+            background: #f8f9fa;
+            padding: 24px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .result-container h3 {
+            font-family: 'Poppins', sans-serif;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: var(--dark);
+        }
+        .download-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        .download-actions .btn {
+            flex: 1;
+            text-align: center;
+        }
+        .error-msg {
+            color: var(--coral);
+            margin-top: 12px;
+            font-size: 0.9rem;
+            display: none;
+            font-weight: 500;
+        }
+        .loading {
+            display: none;
+            margin-top: 20px;
+            color: var(--teal);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Floating background shapes -->
+    <div class="floating-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+        <div class="shape shape-4"></div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="portfolio.html" class="logo">✨ Mazdandy</a>
+            <ul class="nav-links">
+                <li><a href="portfolio.html#about">About</a></li>
+                <li><a href="cv-reviewer.html">CV Reviewer</a></li>
+                <li><a href="tiktok-downloader.html" class="nav-active">TikTok Downloader</a></li>
+                <li><a href="index.php">Blog</a></li>
+                <li><a href="lab/index.php">Lab</a></li>
+                <li><a href="portfolio.html#contact" class="btn btn-primary">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="downloader-hero">
+            <span class="downloader-badge">✦ Bebas Watermark &amp; Cepat</span>
+            <h1 class="downloader-title">
+                TikTok <span class="highlight">Downloader</span>
+            </h1>
+            <p class="downloader-sub">Tempel tautan video TikTok di bawah untuk mengunduh video tanpa watermark atau audio MP3 dalam hitungan detik.</p>
+        </header>
+
+        <div class="downloader-card">
+            <div class="input-group">
+                <input type="text" id="urlInput" placeholder="https://v.tiktok.com/... atau https://www.tiktok.com/@user/video/...">
+                <button class="btn btn-primary" onclick="handleDownload()">Unduh</button>
+            </div>
+
+            <div class="error-msg" id="errorMsg"></div>
+            <div class="loading" id="loading">Memproses tautan video...</div>
+
+            <div class="result-container" id="resultContainer">
+                <h3 id="videoTitle">Video TikTok Berhasil Dimuat</h3>
+                <div class="download-actions">
+                    <a id="btnNoWatermark" class="btn btn-primary" href="#" target="_blank">Unduh Tanpa Watermark (HD)</a>
+                    <a id="btnAudio" class="btn btn-teal" href="#" target="_blank">Unduh Musik (MP3)</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function handleDownload() {
+            const urlInput = document.getElementById('urlInput').value.trim();
+            const errorMsg = document.getElementById('errorMsg');
+            const loading = document.getElementById('loading');
+            const resultContainer = document.getElementById('resultContainer');
+
+            errorMsg.style.display = 'none';
+            resultContainer.style.display = 'none';
+
+            if (!urlInput) {
+                errorMsg.innerText = 'Silakan masukkan tautan TikTok terlebih dahulu.';
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            if (!urlInput.includes('tiktok.com')) {
+                errorMsg.innerText = 'Tautan yang dimasukkan tidak valid. Pastikan tautan berasal dari TikTok.';
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            loading.style.display = 'block';
+            loading.innerText = 'Mengambil data video...';
+
+            try {
+                // Menggunakan public API (Cobalt API / TikWM API bebas CORS) untuk mendapatkan direct download link
+                const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(urlInput)}`;
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                loading.style.display = 'none';
+
+                if (data && data.code === 0 && data.data) {
+                    const videoData = data.data;
+                    document.getElementById('videoTitle').innerText = videoData.title || 'Video TikTok Tanpa Watermark';
+                    
+                    // Link download langsung tanpa watermark
+                    const noWatermarkUrl = videoData.play;
+                    // Link download audio / musik
+                    const musicUrl = videoData.music;
+
+                    document.getElementById('btnNoWatermark').href = noWatermarkUrl;
+                    document.getElementById('btnNoWatermark').setAttribute('download', 'tiktok_video.mp4');
+
+                    if (musicUrl) {
+                        document.getElementById('btnAudio').href = musicUrl;
+                        document.getElementById('btnAudio').style.display = 'inline-flex';
+                        document.getElementById('btnAudio').setAttribute('download', 'tiktok_audio.mp3');
+                    } else {
+                        document.getElementById('btnAudio').style.display = 'none';
+                    }
+
+                    resultContainer.style.display = 'block';
+                } else {
+                    errorMsg.innerText = 'Gagal mengambil video. Pastikan tautan publik dan dapat diakses.';
+                    errorMsg.style.display = 'block';
+                }
+            } catch (err) {
+                loading.style.display = 'none';
+                // Fallback jika API publik diblokir CORS langsung oleh browser klien, arahkan user ke redirect player atau alternatif
+                errorMsg.innerHTML = `Terkendala batasan CORS browser langsung. Anda dapat menggunakan layanan alternatif gratis berikut: <br><a href="https://ssstiktok.io" target="_blank" style="color:var(--teal);font-weight:600;">Buka SSSTikTok</a> atau <a href="https://tikwm.com" target="_blank" style="color:var(--teal);font-weight:600;">Buka TikWM</a>`;
+                errorMsg.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

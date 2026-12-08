@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enkripsi &amp; Dekripsi — Lab</title>
+    <meta name="description" content="Enkripsi dan dekripsi teks langsung di peramban: AES-256 berbasis kata sandi, plus sandi klasik Caesar, Vigenère, XOR, dan ROT13.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/crypto.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .seg { display: flex; gap: 6px; background: var(--soft); padding: 4px; border-radius: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+        .seg button { background: transparent; padding: 8px 14px; border-radius: 9px; font-size: .88rem; }
+        .seg button.active { background: #fff; box-shadow: 0 2px 8px rgba(41, 47, 54, .1); }
+        .io { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+        .io textarea { min-height: 170px; }
+        #out { background: #fbfcfd; }
+        .hint { font-size: .82rem; color: var(--gray); margin-top: 10px; }
+        .warn { background: #fff6e6; color: #a86b00; border-radius: 11px; padding: 11px 14px; font-size: .88rem; margin-bottom: 16px; }
+        @media (max-width: 720px) { .io { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Enkripsi &amp; <span>Dekripsi</span></h1>
+        <p class="lead">Sandi-pesan teks bolak-balik langsung di peramban. Pilih AES-256 untuk keamanan sungguhan,
+            atau sandi klasik untuk sekadar mengaburkan pesan.</p>
+
+        <div class="panel">
+            <div class="seg" id="modeSeg">
+                <button data-mode="aes" class="active">🔐 AES-256</button>
+                <button data-mode="caesar">🔤 Caesar</button>
+                <button data-mode="vigenere">🔑 Vigenère</button>
+                <button data-mode="xor">✖️ XOR</button>
+                <button data-mode="rot13">🔄 ROT13</button>
+            </div>
+
+            <div id="secWarn" class="warn" style="display:none">
+                AES butuh konteks aman (HTTPS atau localhost). Buka halaman ini lewat HTTPS agar enkripsi berfungsi.
+            </div>
+
+            <div class="grid2">
+                <div>
+                    <label class="field" id="keyLabel" for="key">Kata sandi</label>
+                    <input type="password" id="key" autocomplete="off" placeholder="Kata sandi rahasia">
+                </div>
+                <div id="keyNoteWrap">
+                    <label class="field">&nbsp;</label>
+                    <p class="hint" id="keyNote" style="margin-top:2px">Makin panjang kata sandi, makin kuat hasilnya.</p>
+                </div>
+            </div>
+
+            <div class="io">
+                <div>
+                    <label class="field" for="input">Masukan</label>
+                    <textarea id="input" placeholder="Tulis teks yang ingin dienkripsi…"></textarea>
+                </div>
+                <div>
+                    <label class="field" for="out">Hasil</label>
+                    <textarea id="out" readonly placeholder="Hasil muncul di sini…"></textarea>
+                </div>
+            </div>
+
+            <div class="row" style="margin-top:16px">
+                <button class="primary" id="btnEnc">🔒 Enkripsi</button>
+                <button id="btnDec">🔓 Dekripsi</button>
+                <button id="btnSwap">↕️ Tukar</button>
+                <button id="btnCopy">Salin hasil</button>
+                <button id="btnClear">Bersihkan</button>
+            </div>
+            <p class="hint" id="status"></p>
+        </div>
+
+        <p class="foot" id="about"></p>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const enc = new TextEncoder();
+            const dec = new TextDecoder();
+
+            let mode = 'aes';
+            const hasSubtle = !!(window.crypto && window.crypto.subtle);
+
+            // ── Pembantu Base64 / Hex ────────────────────────────────────
+            function b64(bytes) {
+                let s = '';
+                for (const b of bytes) s += String.fromCharCode(b);
+                return btoa(s);
+            }
+            function unb64(str) {
+                const bin = atob(str.replace(/[\s\r\n]+/g, ''));
+                const out = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+                return out;
+            }
+            const toHex = (bytes) => Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+            function fromHex(str) {
+                const clean = str.replace(/[^0-9a-fA-F]/g, '');
+                const out = new Uint8Array(clean.length >> 1);
+                for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.substr(i * 2, 2), 16);
+                return out;
+            }
+
+            // ── AES-256-GCM berbasis kata sandi (PBKDF2) ─────────────────
+            const ITER = 100000;
+            async function aesKey(password, salt, usage) {
+                const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+                return crypto.subtle.deriveKey(
+                    { name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' },
+                    base, { name: 'AES-GCM', length: 256 }, false, usage
+                );
+            }
+            async function aesEncrypt(text, password) {
+                const salt = crypto.getRandomValues(new Uint8Array(16));
+                const iv = crypto.getRandomValues(new Uint8Array(12));
+                const key = await aesKey(password, salt, ['encrypt']);
+                const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text)));
+                // Simpan: salt(16) | iv(12) | ciphertext
+                const out = new Uint8Array(salt.length + iv.length + ct.length);
+                out.set(salt, 0); out.set(iv, salt.length); out.set(ct, salt.length + iv.length);
+                return b64(out);
+            }
+            async function aesDecrypt(payload, password) {
+                const raw = unb64(payload);
+                if (raw.length < 29) throw new Error('Data terenkripsi terlalu pendek.');
+                const salt = raw.slice(0, 16);
+                const iv = raw.slice(16, 28);
+                const ct = raw.slice(28);
+                const key = await aesKey(password, salt, ['decrypt']);
+                const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+                return dec.decode(pt);
+            }
+
+            // ── Sandi klasik ─────────────────────────────────────────────
+            function caesar(text, shift) {
+                const s = ((shift % 26) + 26) % 26;
+                return text.replace(/[a-zA-Z]/g, (ch) => {
+                    const base = ch <= 'Z' ? 65 : 97;
+                    return String.fromCharCode(((ch.charCodeAt(0) - base + s) % 26) + base);
+                });
+            }
+            function vigenere(text, keyword, decrypt) {
+                const key = keyword.replace(/[^a-zA-Z]/g, '').toUpperCase();
+                if (!key) throw new Error('Kata kunci Vigenère tidak boleh kosong.');
+                let ki = 0;
+                return text.replace(/[a-zA-Z]/g, (ch) => {
+                    const base = ch <= 'Z' ? 65 : 97;
+                    let shift = key.charCodeAt(ki % key.length) - 65;
+                    ki++;
+                    if (decrypt) shift = -shift;
+                    return String.fromCharCode(((ch.charCodeAt(0) - base + shift + 26) % 26) + base);
+                });
+            }
+            function xorBytes(bytes, keyBytes) {
+                const out = new Uint8Array(bytes.length);
+                for (let i = 0; i < bytes.length; i++) out[i] = bytes[i] ^ keyBytes[i % keyBytes.length];
+                return out;
+            }
+
+            // ── Pengaturan tombol sesuai mode ────────────────────────────
+            const CFG = {
+                aes: { label: 'Kata sandi', type: 'password', ph: 'Kata sandi rahasia', val: '', note: 'Makin panjang kata sandi, makin kuat hasilnya.' },
+                caesar: { label: 'Geser (1–25)', type: 'number', ph: '3', val: '3', note: 'Hanya menggeser huruf; angka dan tanda baca tetap.' },
+                vigenere: { label: 'Kata kunci', type: 'text', ph: 'rahasia', val: 'rahasia', note: 'Hanya huruf yang dipakai sebagai kunci.' },
+                xor: { label: 'Kunci', type: 'text', ph: 'kunci', val: 'kunci', note: 'Hasil XOR ditampilkan sebagai heksadesimal.' },
+                rot13: { label: 'Kunci', type: 'text', ph: '', val: '', note: 'ROT13 tanpa kunci — geser 13, enkripsi = dekripsi.' }
+            };
+
+            const NOTE = {
+                aes: 'AES-256-GCM + PBKDF2. Enkripsi & dekripsi di peramban; teks asli tidak pernah dikirim ke mana pun.',
+                caesar: 'Sandi geser klasik. Tidak aman untuk data sensitif, cocok untuk teka-teki.',
+                vigenere: 'Sandi polialfabetik dengan kata kunci. Lebih kuat dari Caesar, tetap bukan standar modern.',
+                xor: 'XOR byte dengan kunci berulang. Cepat, tetapi mudah dipatahkan bila kunci pendek.',
+                rot13: 'Geser 13 huruf. Enkripsi dan dekripsi memakai operasi yang sama.'
+            };
+
+            function applyMode() {
+                const c = CFG[mode];
+                const label = el('keyLabel'), key = el('key'), note = el('keyNote');
+                label.textContent = c.label;
+                key.type = c.type;
+                key.placeholder = c.ph;
+                key.value = c.val;
+                note.textContent = c.note;
+                // ROT13 tidak memakai kunci.
+                el('key').disabled = mode === 'rot13';
+                el('about').textContent = NOTE[mode];
+                el('status').textContent = '';
+                // AES butuh crypto.subtle.
+                el('secWarn').style.display = (mode === 'aes' && !hasSubtle) ? '' : 'none';
+                el('btnEnc').disabled = mode === 'aes' && !hasSubtle;
+                el('btnDec').disabled = mode === 'aes' && !hasSubtle;
+            }
+
+            function setStatus(msg, ok) {
+                const s = el('status');
+                s.textContent = msg;
+                s.style.color = ok === false ? '#b23333' : '#6b7280';
+            }
+
+            // ── Aksi utama ───────────────────────────────────────────────
+            async function run(decrypt) {
+                const text = el('input').value;
+                const out = el('out');
+                if (!text) { out.value = ''; setStatus('Masukkan teks dulu.'); return; }
+                const key = el('key').value;
+                out.value = '';
+
+                try {
+                    if (mode === 'aes') {
+                        if (!key) throw new Error('Kata sandi tidak boleh kosong.');
+                        setStatus('Memproses…');
+                        out.value = decrypt ? await aesDecrypt(text, key) : await aesEncrypt(text, key);
+                    } else if (mode === 'caesar') {
+                        const n = parseInt(key, 10) || 0;
+                        out.value = caesar(text, decrypt ? -n : n);
+                    } else if (mode === 'vigenere') {
+                        out.value = vigenere(text, key, decrypt);
+                    } else if (mode === 'xor') {
+                        if (!key) throw new Error('Kunci tidak boleh kosong.');
+                        const kb = enc.encode(key);
+                        if (decrypt) {
+                            out.value = dec.decode(xorBytes(fromHex(text), kb));
+                        } else {
+                            out.value = toHex(xorBytes(enc.encode(text), kb));
+                        }
+                    } else if (mode === 'rot13') {
+                        out.value = caesar(text, 13);
+                    }
+                    setStatus(decrypt ? 'Selesai didekripsi.' : 'Selesai dienkripsi.', true);
+                } catch (e) {
+                    out.value = '';
+                    const msg = mode === 'aes' && decrypt
+                        ? 'Gagal didekripsi — kata sandi salah atau data rusak.'
+                        : (e.message || String(e));
+                    setStatus(msg, false);
+                }
+            }
+
+            el('btnEnc').addEventListener('click', () => run(false));
+            el('btnDec').addEventListener('click', () => run(true));
+            el('btnSwap').addEventListener('click', () => {
+                const a = el('input').value;
+                el('input').value = el('out').value;
+                el('out').value = a;
+                setStatus('');
+            });
+            el('btnCopy').addEventListener('click', () => {
+                const v = el('out').value;
+                if (!v) return;
+                navigator.clipboard.writeText(v).then(() => {
+                    const b = el('btnCopy');
+                    b.textContent = 'Tersalin!';
+                    setTimeout(() => { b.textContent = 'Salin hasil'; }, 1200);
+                });
+            });
+            el('btnClear').addEventListener('click', () => {
+                el('input').value = '';
+                el('out').value = '';
+                setStatus('');
+            });
+
+            el('modeSeg').addEventListener('click', (e) => {
+                const b = e.target.closest('button');
+                if (!b) return;
+                mode = b.dataset.mode;
+                document.querySelectorAll('#modeSeg button').forEach((x) => x.classList.toggle('active', x === b));
+                applyMode();
+            });
+
+            applyMode();
+        })();
+    </script>
+</body>
+
+</html>

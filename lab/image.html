@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kompres &amp; Ubah Ukuran Gambar — Lab</title>
+    <meta name="description" content="Perkecil ukuran berkas gambar dan ubah dimensinya langsung di peramban. Gambar tidak pernah diunggah ke server.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/image.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .drop { border: 2px dashed var(--line); border-radius: 14px; padding: 34px 20px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+        .drop:hover, .drop.over { border-color: var(--teal); background: rgba(78, 205, 196, .06); }
+        .drop .ico { font-size: 2rem; }
+        .preview { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+        .pv { text-align: center; }
+        .pv .box { background: #fbfcfd; border: 2px solid var(--soft); border-radius: 13px; padding: 10px; height: 220px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .pv img { max-width: 100%; max-height: 100%; border-radius: 6px; }
+        .pv .cap { font-size: .8rem; color: var(--gray); margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+        @media (max-width: 640px) { .preview { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Kompres <span>Gambar</span></h1>
+        <p class="lead">Ubah ukuran dan tekan ukuran berkas gambar langsung di peramban. Tidak ada berkas yang dikirim ke server.</p>
+
+        <div class="panel">
+            <div class="drop" id="drop">
+                <div class="ico">🖼️</div>
+                <div><b>Klik untuk memilih gambar</b> atau tarik ke sini</div>
+                <div class="meta">PNG, JPG, atau WEBP</div>
+                <input type="file" id="file" accept="image/*" hidden>
+            </div>
+
+            <div class="grid2" id="controls" style="display:none; margin-top:18px">
+                <div>
+                    <label class="field" for="maxw">Lebar maksimum (px)</label>
+                    <input type="number" id="maxw" value="1280" min="16" max="8192">
+                </div>
+                <div>
+                    <label class="field">Format keluaran</label>
+                    <select id="format">
+                        <option value="image/jpeg">JPEG (paling kecil)</option>
+                        <option value="image/webp">WEBP</option>
+                        <option value="image/png">PNG (tanpa kompresi)</option>
+                    </select>
+                </div>
+                <div style="grid-column:1/-1">
+                    <label class="field" for="quality">Kualitas: <span id="qVal">80%</span></label>
+                    <input type="range" id="quality" min="10" max="100" value="80" style="width:100%">
+                </div>
+            </div>
+
+            <div class="row" id="actions" style="display:none; margin-top:14px">
+                <button class="primary" id="dl">⬇️ Unduh hasil</button>
+                <button id="reset">Ganti gambar</button>
+            </div>
+
+            <div class="preview" id="preview" style="display:none">
+                <div class="pv"><div class="box"><img id="imgIn" alt="Asli"></div><div class="cap" id="capIn">—</div></div>
+                <div class="pv"><div class="box"><img id="imgOut" alt="Hasil"></div><div class="cap" id="capOut">—</div></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            let srcImg = null;   // Image asli
+            let outBlob = null;  // Blob hasil
+            const kb = (b) => (b / 1024).toFixed(b > 1024 * 1024 ? 0 : 1) + ' KB';
+
+            function loadFile(file) {
+                if (!file || !file.type.startsWith('image/')) return;
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    srcImg = { img, name: file.name, size: file.size };
+                    el('imgIn').src = url;
+                    el('capIn').textContent = `${img.naturalWidth}×${img.naturalHeight} · ${kb(file.size)}`;
+                    el('controls').style.display = '';
+                    el('actions').style.display = '';
+                    el('preview').style.display = '';
+                    el('maxw').value = Math.min(1280, img.naturalWidth);
+                    process();
+                };
+                img.src = url;
+            }
+
+            function process() {
+                if (!srcImg) return;
+                const maxw = Math.max(16, Number(el('maxw').value) || 1280);
+                const fmt = el('format').value;
+                const q = Number(el('quality').value) / 100;
+
+                // Hitung dimensi baru dengan menjaga rasio aspek.
+                const ratio = Math.min(1, maxw / srcImg.img.naturalWidth);
+                const w = Math.round(srcImg.img.naturalWidth * ratio);
+                const h = Math.round(srcImg.img.naturalHeight * ratio);
+
+                const cv = document.createElement('canvas');
+                cv.width = w; cv.height = h;
+                const ctx = cv.getContext('2d');
+                if (fmt === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); } // JPEG tanpa alfa
+                ctx.drawImage(srcImg.img, 0, 0, w, h);
+
+                cv.toBlob((blob) => {
+                    if (!blob) return;
+                    outBlob = blob;
+                    el('imgOut').src = URL.createObjectURL(blob);
+                    const pct = srcImg.size > 0 ? Math.round((1 - blob.size / srcImg.size) * 100) : 0;
+                    el('capOut').textContent = `${w}×${h} · ${kb(blob.size)}` + (pct > 0 ? ` · hemat ${pct}%` : '');
+                }, fmt, q);
+            }
+
+            el('drop').addEventListener('click', () => el('file').click());
+            el('file').addEventListener('change', (e) => loadFile(e.target.files[0]));
+
+            ['dragenter', 'dragover'].forEach((ev) => el('drop').addEventListener(ev, (e) => { e.preventDefault(); el('drop').classList.add('over'); }));
+            ['dragleave', 'drop'].forEach((ev) => el('drop').addEventListener(ev, (e) => { e.preventDefault(); el('drop').classList.remove('over'); }));
+            el('drop').addEventListener('drop', (e) => loadFile(e.dataTransfer.files[0]));
+
+            el('maxw').addEventListener('input', process);
+            el('format').addEventListener('change', process);
+            el('quality').addEventListener('input', (e) => { el('qVal').textContent = e.target.value + '%'; process(); });
+
+            el('dl').addEventListener('click', () => {
+                if (!outBlob) return;
+                const ext = el('format').value.split('/')[1].replace('jpeg', 'jpg');
+                const base = (srcImg.name || 'gambar').replace(/\.[^.]+$/, '');
+                const a = document.createElement('a');
+                a.download = base + '-compressed.' + ext;
+                a.href = URL.createObjectURL(outBlob);
+                a.click();
+            });
+
+            el('reset').addEventListener('click', () => {
+                srcImg = null; outBlob = null;
+                el('file').value = '';
+                el('controls').style.display = 'none';
+                el('actions').style.display = 'none';
+                el('preview').style.display = 'none';
+            });
+
+            el('qVal').textContent = el('quality').value + '%';
+        })();
+    </script>
+</body>
+
+</html>

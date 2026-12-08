@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tes Mengetik — Lab</title>
+    <meta name="description" content="Ukur kecepatan dan ketelitian mengetik: WPM, akurasi, dan waktu, dengan sorotan langsung benar/salah.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/typing.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .target { font: 20px/1.9 'JetBrains Mono', monospace; padding: 18px; border: 2px solid var(--line); border-radius: 13px; background: #fbfcfd; min-height: 120px; }
+        .target span.ok { color: #0a7a4a; }
+        .target span.bad { color: #fff; background: #d64545; border-radius: 3px; }
+        .target span.cur { background: rgba(78, 205, 196, .35); border-radius: 3px; }
+        #type { margin-top: 14px; min-height: 110px; font: 18px/1.7 'JetBrains Mono', monospace; }
+        #type.done { opacity: .6; }
+        .live { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 12px; }
+        .live b { font-family: 'JetBrains Mono', monospace; }
+        .finish { margin-top: 14px; padding: 16px 18px; border-radius: 14px; background: linear-gradient(135deg, rgba(255, 107, 107, .08), rgba(78, 205, 196, .1)); display: none; }
+        .finish.show { display: block; }
+        .finish .headline { font-family: 'Poppins', sans-serif; font-size: 1.4rem; font-weight: 800; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Tes <span>Mengetik</span></h1>
+        <p class="lead">Ketik kalimat di bawah secepat dan seteliti mungkin. Waktu mulai berjalan saat huruf
+            pertama Anda tekan, dan berhenti ketika kalimat selesai.</p>
+
+        <div class="panel">
+            <div class="row" style="margin-bottom:14px">
+                <button id="restart" class="primary">Kalimat baru</button>
+                <span class="meta">Teks akan tersalin otomatis sebagai acuan.</span>
+            </div>
+            <div class="target" id="target"></div>
+            <textarea id="type" placeholder="Mulai mengetik di sini…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+
+            <div class="live">
+                <span class="meta">⏱️ Waktu: <b id="liveTime">0,0 s</b></span>
+                <span class="meta">⚡ WPM: <b id="liveWpm">0</b></span>
+                <span class="meta">🎯 Akurasi: <b id="liveAcc">100%</b></span>
+                <span class="meta">🔤 Progres: <b id="liveProg">0%</b></span>
+            </div>
+
+            <div class="finish" id="finish">
+                <div class="headline" id="finHeadline">Selesai!</div>
+                <div id="finDetail"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const PASSAGES = [
+                'Menulis adalah cara berpikir di atas kertas. Semakin sering menulis, semakin jernih pula gagasan yang ingin disampaikan kepada pembaca.',
+                'Pagi itu langit berwarna jingga. Burung-burung terbang rendah di atas sawah, sementara petani mulai membuka pintu air untuk mengairi ladang.',
+                'Teknologi seharusnya membuat hidup lebih sederhana, bukan sebaliknya. Pilih alat yang benar-benar dipakai, bukan yang hanya terdengar mengesankan.',
+                'Hujan turun sepanjang malam. Di dalam rumah, lampu meja menyala temaram dan secangkir teh hangat menemani percakapan yang tak ingin cepat berakhir.',
+            ];
+
+            const targetEl = document.getElementById('target');
+            const typeEl = document.getElementById('type');
+            const finishEl = document.getElementById('finish');
+            const liveTime = document.getElementById('liveTime');
+            const liveWpm = document.getElementById('liveWpm');
+            const liveAcc = document.getElementById('liveAcc');
+            const liveProg = document.getElementById('liveProg');
+
+            let target = '';
+            let typed = '';
+            let startAt = 0;
+            let finished = false;
+            let timer = null;
+
+            const esc = (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] || c);
+
+            function renderTarget() {
+                let html = '';
+                for (let i = 0; i < target.length; i++) {
+                    let cls = '';
+                    if (i < typed.length) cls = typed[i] === target[i] ? 'ok' : 'bad';
+                    else if (i === typed.length) cls = 'cur';
+                    html += `<span class="${cls}">${target[i] === ' ' ? '&nbsp;' : esc(target[i])}</span>`;
+                }
+                targetEl.innerHTML = html;
+            }
+
+            function stats() {
+                const elapsed = startAt ? (performance.now() - startAt) / 1000 : 0;
+                let correct = 0;
+                for (let i = 0; i < typed.length; i++) if (typed[i] === target[i]) correct++;
+                const minutes = Math.max(elapsed / 60, 1 / 60);
+                const wpm = Math.round((correct / 5) / minutes);
+                const acc = typed.length ? Math.round((correct / typed.length) * 100) : 100;
+                const prog = Math.round((typed.length / target.length) * 100);
+                return { elapsed, correct, wpm, acc, prog };
+            }
+
+            function paint() {
+                const s = stats();
+                liveTime.textContent = s.elapsed.toFixed(1).replace('.', ',') + ' s';
+                liveWpm.textContent = String(startAt ? s.wpm : 0);
+                liveAcc.textContent = s.acc + '%';
+                liveProg.textContent = s.prog + '%';
+            }
+
+            function finish() {
+                finished = true;
+                clearInterval(timer);
+                typeEl.classList.add('done');
+                const s = stats();
+                document.getElementById('finHeadline').textContent =
+                    s.wpm >= 60 ? 'Cepat sekali!' : s.wpm >= 40 ? 'Bagus!' : s.wpm >= 25 ? 'Lumayan!' : 'Terus berlatih!';
+                document.getElementById('finDetail').innerHTML =
+                    `<span class="meta">Kecepatan <b>${s.wpm} WPM</b> · akurasi <b>${s.acc}%</b> · waktu <b>${s.elapsed.toFixed(1)} detik</b> · ${s.correct}/${target.length} karakter tepat</span>`;
+                finishEl.classList.add('show');
+            }
+
+            function reset() {
+                target = PASSAGES[Math.floor(Math.random() * PASSAGES.length)];
+                typed = '';
+                startAt = 0;
+                finished = false;
+                clearInterval(timer);
+                timer = null;
+                typeEl.value = '';
+                typeEl.classList.remove('done');
+                finishEl.classList.remove('show');
+                renderTarget();
+                paint();
+                typeEl.focus();
+            }
+
+            typeEl.addEventListener('input', () => {
+                if (finished) { typeEl.value = typed; return; }
+                if (!startAt) { startAt = performance.now(); timer = setInterval(paint, 100); }
+                typed = typeEl.value.slice(0, target.length);
+                if (typeEl.value.length > target.length) typeEl.value = typed;
+                renderTarget();
+                paint();
+                if (typed.length >= target.length) finish();
+            });
+
+            // Cegah tempel agar hasil mencerminkan kecepatan mengetik sebenarnya.
+            typeEl.addEventListener('paste', (e) => e.preventDefault());
+            document.getElementById('restart').addEventListener('click', reset);
+
+            reset();
+        })();
+    </script>
+</body>
+
+</html>

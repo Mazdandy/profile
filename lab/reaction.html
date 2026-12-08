@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tes Waktu Reaksi — Lab</title>
+    <meta name="description" content="Uji kecepatan reaksi Anda: tunggu layar berubah warna, lalu klik secepat mungkin. Catat waktu terbaik dan rata-rata.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/reaction.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .stage { border-radius: 16px; padding: 60px 24px; text-align: center; cursor: pointer; user-select: none; transition: background .05s; }
+        .stage.wait { background: #f4b942; color: #6b4a00; }
+        .stage.ready { background: #2fbf71; color: #fff; }
+        .stage.go { background: #ff6b6b; color: #fff; }
+        .stage.idle { background: var(--dark); color: #fff; }
+        .stage .big { font-family: 'Poppins', sans-serif; font-size: 2.4rem; font-weight: 800; }
+        .stage .sub { opacity: .85; margin-top: 6px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-top: 16px; }
+        .statbox { background: #fbfcfd; border: 2px solid var(--soft); border-radius: 12px; padding: 12px; text-align: center; }
+        .statbox .l { font-size: .72rem; text-transform: uppercase; color: var(--gray); font-weight: 700; }
+        .statbox .v { font-family: 'Poppins', sans-serif; font-size: 1.5rem; font-weight: 700; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Waktu <span>Reaksi</span></h1>
+        <p class="lead">Klik kotak saat warnanya berubah hijau. Klik terlalu cepat akan dianggap gagal.</p>
+
+        <div class="panel">
+            <div class="stage idle" id="stage">
+                <div class="big" id="bigText">Klik untuk mulai</div>
+                <div class="sub" id="subText">Tunggu sampai warnanya berubah, lalu klik.</div>
+            </div>
+            <div class="stats">
+                <div class="statbox"><div class="l">Terakhir</div><div class="v" id="last">—</div></div>
+                <div class="statbox"><div class="l">Terbaik</div><div class="v" id="best">—</div></div>
+                <div class="statbox"><div class="l">Rata-rata</div><div class="v" id="avg">—</div></div>
+                <div class="statbox"><div class="l">Percobaan</div><div class="v" id="tries">0</div></div>
+            </div>
+            <p class="meta" id="fail" style="margin-top:12px; color:#b23333"></p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            let state = 'idle'; // idle | wait | go
+            let timer = null, startTime = 0;
+            let times = [];
+            let best = null;
+            try { best = localStorage.getItem('lab.reaction.best') ? +localStorage.getItem('lab.reaction.best') : null; } catch (e) { }
+
+            function render() {
+                el('tries').textContent = times.length;
+                el('best').textContent = best ? best + ' ms' : '—';
+                el('last').textContent = times.length ? times[times.length - 1] + ' ms' : '—';
+                el('avg').textContent = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) + ' ms' : '—';
+            }
+
+            function ready() {
+                state = 'wait';
+                el('stage').className = 'stage wait';
+                el('bigText').textContent = 'Tunggu…';
+                el('subText').textContent = 'Jangan klik dulu.';
+                el('fail').textContent = '';
+                const delay = 1200 + Math.random() * 2800;
+                timer = setTimeout(() => {
+                    state = 'go';
+                    el('stage').className = 'stage go';
+                    el('bigText').textContent = 'KLIK!';
+                    el('subText').textContent = '';
+                    startTime = performance.now();
+                }, delay);
+            }
+
+            el('stage').addEventListener('click', () => {
+                if (state === 'idle') { ready(); return; }
+                if (state === 'wait') {
+                    clearTimeout(timer);
+                    state = 'idle';
+                    el('stage').className = 'stage idle';
+                    el('bigText').textContent = 'Terlalu cepat!';
+                    el('subText').textContent = 'Klik untuk mencoba lagi.';
+                    el('fail').textContent = 'Anda mengklik sebelum waktunya. Percobaan tidak dihitung.';
+                    return;
+                }
+                if (state === 'go') {
+                    const rt = Math.round(performance.now() - startTime);
+                    times.push(rt);
+                    if (!best || rt < best) { best = rt; try { localStorage.setItem('lab.reaction.best', String(best)); } catch (e) { } }
+                    state = 'idle';
+                    el('stage').className = 'stage ready';
+                    el('bigText').textContent = rt + ' ms';
+                    el('subText').textContent = 'Klik untuk mencoba lagi.';
+                    render();
+                }
+            });
+
+            render();
+        })();
+    </script>
+</body>
+
+</html>

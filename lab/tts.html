@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text to Speech — Lab</title>
+    <meta name="description" content="Ubah teks menjadi suara memakai suara bawaan peramban: pilih bahasa, atur kecepatan dan nada, lalu dengarkan.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/tts.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        textarea { min-height: 170px; }
+        .slider-row { display: grid; grid-template-columns: 90px 1fr 60px; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .slider-row label { font-size: .82rem; color: var(--gray); font-weight: 600; }
+        .slider-row .n { font-family: 'JetBrains Mono', monospace; font-size: .85rem; text-align: right; }
+        input[type=range] { width: 100%; accent-color: var(--teal); }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Text to <span>Speech</span></h1>
+        <p class="lead">Ketuk teks menjadi ucapan memakai mesin suara bawaan peramban Anda. Tanpa unggah, tanpa server.</p>
+
+        <div id="unsupported" class="panel" style="display:none">
+            <p>Peramban ini tidak mendukung Web Speech API (<code>speechSynthesis</code>).</p>
+        </div>
+
+        <div class="panel" id="mainPanel">
+            <label class="field" for="text">Teks</label>
+            <textarea id="text">Halo! Ini contoh suara yang dihasilkan langsung di peramban Anda.</textarea>
+
+            <div class="grid2" style="margin-top:14px">
+                <div>
+                    <label class="field" for="voice">Suara</label>
+                    <select id="voice"></select>
+                </div>
+                <div>
+                    <label class="field" for="lang">Bahasa (filter)</label>
+                    <select id="lang"><option value="">Semua</option></select>
+                </div>
+            </div>
+
+            <div style="margin-top:16px">
+                <div class="slider-row"><label>Kecepatan</label><input type="range" id="rate" min="0.5" max="2" step="0.05" value="1"><span class="n" id="ratev">1.00×</span></div>
+                <div class="slider-row"><label>Nada</label><input type="range" id="pitch" min="0" max="2" step="0.05" value="1"><span class="n" id="pitchv">1.00</span></div>
+                <div class="slider-row"><label>Volume</label><input type="range" id="volume" min="0" max="1" step="0.05" value="1"><span class="n" id="volumev">100%</span></div>
+            </div>
+
+            <div class="row" style="margin-top:8px">
+                <button class="primary" id="speak">🔊 Ucapkan</button>
+                <button id="pause">⏸️ Jeda</button>
+                <button id="resume">▶️ Lanjut</button>
+                <button id="stop">⏹️ Hentikan</button>
+            </div>
+            <p class="meta" id="status" style="margin-top:12px"></p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const supported = 'speechSynthesis' in window;
+
+            if (!supported) {
+                el('unsupported').style.display = '';
+                el('mainPanel').style.display = 'none';
+                return;
+            }
+
+            let voices = [];
+            const synth = window.speechSynthesis;
+
+            function fillVoices() {
+                voices = synth.getVoices();
+                const langs = [...new Set(voices.map((v) => v.lang))].sort();
+                const langSel = el('lang');
+                const keep = langSel.value;
+                langSel.innerHTML = '<option value="">Semua</option>' + langs.map((l) => `<option value="${l}">${l}</option>`).join('');
+                langSel.value = langs.includes(keep) ? keep : '';
+
+                const filter = langSel.value;
+                const list = voices.filter((v) => !filter || v.lang === filter);
+                el('voice').innerHTML = list.map((v, i) => `<option value="${voices.indexOf(v)}">${v.name} — ${v.lang}${v.default ? ' (bawaan)' : ''}</option>`).join('');
+                el('status').textContent = voices.length + ' suara tersedia.';
+            }
+
+            function speak() {
+                synth.cancel();
+                const text = el('text').value.trim();
+                if (!text) { el('status').textContent = 'Teks masih kosong.'; return; }
+                const u = new SpeechSynthesisUtterance(text);
+                const idx = el('voice').value;
+                if (idx !== '') u.voice = voices[+idx];
+                u.rate = +el('rate').value;
+                u.pitch = +el('pitch').value;
+                u.volume = +el('volume').value;
+                u.onstart = () => el('status').textContent = 'Sedang berbicara…';
+                u.onend = () => el('status').textContent = 'Selesai.';
+                u.onerror = (e) => el('status').textContent = 'Gagal: ' + (e.error || 'tidak diketahui');
+                synth.speak(u);
+            }
+
+            el('speak').addEventListener('click', speak);
+            el('pause').addEventListener('click', () => synth.pause());
+            el('resume').addEventListener('click', () => synth.resume());
+            el('stop').addEventListener('click', () => { synth.cancel(); el('status').textContent = 'Dihentikan.'; });
+            el('lang').addEventListener('change', fillVoices);
+            window.addEventListener('beforeunload', () => synth.cancel());
+
+            [['rate', 'ratev', (v) => (+v).toFixed(2) + '×'], ['pitch', 'pitchv', (v) => (+v).toFixed(2)], ['volume', 'volumev', (v) => Math.round(v * 100) + '%']]
+                .forEach(([id, out, f]) => el(id).addEventListener('input', () => el(out).textContent = f(el(id).value)));
+
+            fillVoices();
+            if (typeof synth.onvoiceschanged !== 'undefined') synth.onvoiceschanged = fillVoices;
+            setTimeout(fillVoices, 300);
+        })();
+    </script>
+</body>
+
+</html>

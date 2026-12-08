@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JWT Debugger — Lab</title>
+    <meta name="description" content="Bongkar, validasi, dan verifikasi token JWT langsung di peramban: header, payload, klaim waktu, sampai tanda tangan HMAC.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/jwt.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .wrap { max-width: 1180px; }
+        .tabs { display: inline-flex; gap: 4px; background: var(--soft); padding: 4px; border-radius: 12px; margin-top: 22px; }
+        .tabs button { background: transparent; padding: 9px 20px; border-radius: 9px; }
+        .tabs button.active { background: #fff; box-shadow: 0 2px 8px rgba(41, 47, 54, .1); }
+
+        .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; align-items: start; }
+        .col { display: grid; gap: 18px; }
+        @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+        .pane { background: #fff; border-radius: 16px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 18px 40px rgba(41, 47, 54, .07); overflow: hidden; }
+        .pane > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--soft); flex-wrap: wrap; }
+        .pane > header h2 { font-family: 'Poppins', sans-serif; font-size: .95rem; margin: 0; }
+        .pane > header .sub { font-weight: 400; color: var(--gray); font-size: .82rem; }
+        .pane .body { padding: 16px; }
+        .pane .toolbar { display: flex; gap: 6px; }
+        .pane .toolbar button { padding: 7px 12px; font-size: .82rem; }
+
+        /* Editor dengan sorotan warna di belakang textarea transparan */
+        .editor { position: relative; border: 2px solid var(--line); border-radius: 12px; background: #fbfcfd; overflow: hidden; }
+        .editor .hl, .editor textarea {
+            font: 13.5px/1.7 'JetBrains Mono', ui-monospace, monospace;
+            padding: 14px; margin: 0; border: 0;
+            white-space: pre-wrap; word-break: break-all;
+            height: 160px; box-sizing: border-box;
+        }
+        .editor .hl { position: absolute; inset: 0; overflow: hidden; color: var(--dark); pointer-events: none; }
+        .editor textarea { position: relative; width: 100%; background: transparent; color: transparent; caret-color: var(--dark); resize: none; outline: none; }
+        .t-h { color: #d6336c; }
+        .t-p { color: #7950f2; }
+        .t-s { color: #1098ad; }
+        .t-dot { color: var(--gray); }
+
+        .validity { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 600; font-size: .9rem; }
+        .dotmark { width: 10px; height: 10px; border-radius: 50%; background: var(--gray); }
+        .validity.ok { color: #0a7a4a; } .validity.ok .dotmark { background: #0a7a4a; }
+        .validity.bad { color: #b23333; } .validity.bad .dotmark { background: #b23333; }
+
+        pre.json { background: #fbfcfd; border: 2px solid var(--soft); border-radius: 12px; padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: .85rem; line-height: 1.65; overflow: auto; max-height: 340px; margin: 0; white-space: pre-wrap; word-break: break-word; }
+        pre.json .key { color: #d6336c; }
+        pre.json .str { color: #0a7a4a; }
+        pre.json .num { color: #1098ad; }
+        pre.json .bool { color: #7950f2; }
+        pre.json .null { color: var(--gray); }
+
+        table.claims { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 12px; }
+        table.claims th, table.claims td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+        table.claims th { color: var(--gray); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .4px; }
+        table.claims td.k { font-family: 'JetBrains Mono', monospace; color: #7950f2; }
+        table.claims td.v { font-family: 'JetBrains Mono', monospace; word-break: break-word; }
+
+        .verify p.muted { color: var(--gray); font-size: .88rem; margin-bottom: 12px; }
+        .verdict { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-weight: 600; font-size: .9rem; }
+
+        .note { background: #fff6e6; color: #a86b00; border-radius: 11px; padding: 11px 14px; font-size: .86rem; margin-top: 14px; }
+        .foot { max-width: 1180px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar" style="max-width:1180px">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>JWT <span>Debugger</span></h1>
+        <p class="lead">Bongkar, validasi, dan verifikasi token JWT. Ingat: JWT hanya di-<i>encode</i> Base64URL —
+            isinya bisa dibaca siapa pun, jadi jangan menaruh rahasia di dalamnya.</p>
+
+        <div class="tabs" id="tabs">
+            <button data-tab="decode" class="active">Decoder</button>
+            <button data-tab="encode">Encoder</button>
+        </div>
+
+        <!-- ── DECODER ───────────────────────────────────────────── -->
+        <div class="layout" id="tabDecode">
+            <div class="col">
+                <section class="pane">
+                    <header>
+                        <h2>Encoded Token</h2>
+                        <div class="toolbar">
+                            <button id="btnExample" title="Isi dengan token contoh">Generate example</button>
+                            <button id="btnCopyTok">Copy</button>
+                            <button id="btnClearTok">Clear</button>
+                        </div>
+                    </header>
+                    <div class="body">
+                        <div class="editor">
+                            <div class="hl" id="hl"><span class="t-h"></span><span class="t-dot"></span><span class="t-p"></span><span class="t-dot"></span><span class="t-s"></span></div>
+                            <textarea id="token" spellcheck="false" placeholder="Tempel token JWT di sini…"></textarea>
+                        </div>
+                        <div class="validity" id="validity"><span class="dotmark"></span><span id="validityText">Menunggu token…</span></div>
+                    </div>
+                </section>
+
+                <section class="pane verify">
+                    <header>
+                        <h2>JWT Signature Verification <span class="sub">(opsional)</span></h2>
+                    </header>
+                    <div class="body">
+                        <p class="muted">Masukkan kunci rahasia yang dipakai untuk menandatangani token:</p>
+                        <div class="grid2">
+                            <div>
+                                <label class="field" for="algSel">Algoritma</label>
+                                <select id="algSel">
+                                    <option value="HS256">HS256</option>
+                                    <option value="HS384">HS384</option>
+                                    <option value="HS512">HS512</option>
+                                    <option value="RS256">RS256</option>
+                                    <option value="ES256">ES256</option>
+                                    <option value="none">none</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="field" for="secret">Secret</label>
+                                <input type="text" id="secret" autocomplete="off" placeholder="kunci-rahasia">
+                            </div>
+                        </div>
+                        <div class="row" style="margin-top:12px">
+                            <button class="primary" id="btnVerify">Verifikasi</button>
+                            <button id="btnClearSecret">Clear</button>
+                        </div>
+                        <div class="verdict" id="verdict" style="display:none"><span class="dotmark"></span><span id="verdictText"></span></div>
+                        <div class="note" id="verifyNote" style="display:none"></div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col">
+                <section class="pane">
+                    <header>
+                        <h2>Decoded Header</h2>
+                        <div class="toolbar"><button id="btnCopyHead">Copy</button></div>
+                    </header>
+                    <div class="body"><pre class="json" id="headerOut">—</pre></div>
+                </section>
+
+                <section class="pane">
+                    <header>
+                        <h2>Decoded Payload</h2>
+                        <div class="toolbar">
+                            <button id="btnClaims">Claims Breakdown</button>
+                            <button id="btnCopyPay">Copy</button>
+                        </div>
+                    </header>
+                    <div class="body">
+                        <pre class="json" id="payloadOut">—</pre>
+                        <div id="claimsWrap" style="display:none"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ── ENCODER ───────────────────────────────────────────── -->
+        <div class="layout" id="tabEncode" style="display:none">
+            <div class="col">
+                <section class="pane">
+                    <header><h2>Decoded Header</h2></header>
+                    <div class="body"><textarea id="encHeader" spellcheck="false">{"alg": "HS256","typ": "JWT"}</textarea></div>
+                </section>
+                <section class="pane">
+                    <header><h2>Decoded Payload</h2></header>
+                    <div class="body"><textarea id="encPayload" spellcheck="false">{
+  "sub": "1234567890",
+  "name": "John Doe",
+  "iat": 1516239022
+}</textarea></div>
+                </section>
+                <section class="pane">
+                    <header><h2>Signature <span class="sub">(secret)</span></h2></header>
+                    <div class="body">
+                        <div class="grid2">
+                            <div>
+                                <label class="field" for="encAlg">Algoritma</label>
+                                <select id="encAlg"><option>HS256</option><option>HS384</option><option>HS512</option><option>none</option></select>
+                            </div>
+                            <div>
+                                <label class="field" for="encSecret">Secret</label>
+                                <input type="text" id="encSecret" value="your-256-bit-secret" autocomplete="off">
+                            </div>
+                        </div>
+                        <p class="muted" style="margin-top:10px; color:var(--gray); font-size:.85rem" id="encStatus">Kunci hanya dipakai di peramban.</p>
+                    </div>
+                </section>
+            </div>
+            <div class="col">
+                <section class="pane">
+                    <header>
+                        <h2>Encoded Token</h2>
+                        <div class="toolbar"><button id="btnCopyEnc">Copy</button></div>
+                    </header>
+                    <div class="body">
+                        <div class="editor">
+                            <div class="hl" id="hlEnc"><span class="t-h"></span><span class="t-dot"></span><span class="t-p"></span><span class="t-dot"></span><span class="t-s"></span></div>
+                            <textarea id="encOut" readonly></textarea>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <p class="foot">Dibuat oleh Dwi Fajar Dandy Saputra · <?= date('Y') ?></p>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const enc = new TextEncoder();
+            const dec = new TextDecoder();
+
+            // ── Base64URL ────────────────────────────────────────────
+            function b64urlFromBytes(bytes) {
+                let s = '';
+                for (const b of bytes) s += String.fromCharCode(b);
+                return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
+            function bytesFromB64url(str) {
+                let s = str.replace(/-/g, '+').replace(/_/g, '/');
+                while (s.length % 4) s += '=';
+                const bin = atob(s);
+                const out = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+                return out;
+            }
+            const textFromB64url = (str) => dec.decode(bytesFromB64url(str));
+
+            // ── Warna JSON sederhana ─────────────────────────────────
+            function escapeHtml(s) {
+                return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+            function colorJson(obj) {
+                const raw = JSON.stringify(obj, null, 2);
+                return escapeHtml(raw).replace(
+                    /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?)/g,
+                    (m) => {
+                        let cls = 'num';
+                        if (/^"/.test(m)) cls = /:$/.test(m) ? 'key' : 'str';
+                        else if (/true|false/.test(m)) cls = 'bool';
+                        else if (/null/.test(m)) cls = 'null';
+                        return `<span class="${cls}">${m}</span>`;
+                    }
+                );
+            }
+
+            // Sorot token dengan warna per bagian.
+            function paint(elId, parts) {
+                const [h, p, s] = parts;
+                const node = el(elId);
+                node.innerHTML =
+                    `<span class="t-h">${escapeHtml(h || '')}</span>` +
+                    (p !== undefined ? `<span class="t-dot">.</span><span class="t-p">${escapeHtml(p)}</span>` : '') +
+                    (s !== undefined ? `<span class="t-dot">.</span><span class="t-s">${escapeHtml(s)}</span>` : '');
+            }
+
+            // Klaim standar → label + apakah berupa waktu.
+            const CLAIM_META = {
+                iss: ['Penerbit', false], sub: ['Subjek', false], aud: ['Audiens', false],
+                exp: ['Kedaluwarsa', true], nbf: ['Berlaku mulai', true],
+                iat: ['Diterbitkan', true], jti: ['ID token', false],
+                auth_time: ['Waktu autentikasi', true], scope: ['Cakupan', false], azp: ['Pihak diizinkan', false]
+            };
+            const dateOf = (sec) => new Date(sec * 1000).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'medium' });
+
+            // ── DECODER ──────────────────────────────────────────────
+            let current = null; // { header, payload, signingInput, sigBytes, alg }
+
+            function decodeToken() {
+                const raw = el('token').value.trim();
+                el('headerOut').innerHTML = '—';
+                el('payloadOut').innerHTML = '—';
+                el('claimsWrap').style.display = 'none';
+                el('claimsWrap').innerHTML = '';
+                el('verdict').style.display = 'none';
+                el('verifyNote').style.display = 'none';
+                current = null;
+
+                if (!raw) {
+                    setValidity('', 'Menunggu token…');
+                    paint('hl', ['']);
+                    return;
+                }
+
+                const parts = raw.split('.');
+                paint('hl', parts);
+
+                if (parts.length < 2 || parts.length > 3) {
+                    setValidity('bad', 'Invalid JWT — harus 2 atau 3 bagian dipisah titik.');
+                    return;
+                }
+
+                let header, payload;
+                try { header = JSON.parse(textFromB64url(parts[0])); }
+                catch { setValidity('bad', 'Invalid JWT — header bukan JSON yang sah.'); return; }
+                try { payload = JSON.parse(textFromB64url(parts[1])); }
+                catch { setValidity('bad', 'Invalid JWT — payload bukan JSON yang sah.'); return; }
+
+                el('headerOut').innerHTML = colorJson(header);
+                el('payloadOut').innerHTML = colorJson(payload);
+
+                // Status kedaluwarsa pada indikator validitas.
+                const nowSec = Math.floor(Date.now() / 1000);
+                let extra = '';
+                if (typeof payload.exp === 'number') {
+                    extra = payload.exp < nowSec ? ' · token sudah kedaluwarsa' : ' · masih berlaku';
+                }
+                setValidity('ok', 'Valid JWT' + extra);
+
+                if (header.alg && /^HS(256|384|512)$/.test(header.alg)) el('algSel').value = header.alg;
+                if (header.alg === 'none' || header.alg === 'RS256' || header.alg === 'ES256') el('algSel').value = header.alg;
+
+                renderClaims(payload);
+
+                current = {
+                    header, payload,
+                    signingInput: parts[0] + '.' + parts[1],
+                    sigBytes: parts[2] ? bytesFromB64url(parts[2]) : null,
+                    alg: header.alg || ''
+                };
+            }
+
+            function setValidity(cls, text) {
+                const v = el('validity');
+                v.className = 'validity' + (cls ? ' ' + cls : '');
+                el('validityText').textContent = text;
+            }
+
+            function renderClaims(payload) {
+                const rows = [];
+                for (const [k, v] of Object.entries(payload)) {
+                    const meta = CLAIM_META[k];
+                    const label = meta ? meta[1] ? meta[0] + ' (' + k + ')' : k : k;
+                    let val = typeof v === 'object' ? JSON.stringify(v) : String(v);
+                    if (meta && meta[1] && typeof v === 'number') val = dateOf(v) + '  ⟵  ' + v;
+                    rows.push(`<tr><td class="k">${escapeHtml(label)}</td><td class="v">${escapeHtml(val)}</td></tr>`);
+                }
+                el('claimsWrap').innerHTML = rows.length
+                    ? `<table class="claims"><thead><tr><th>Klaim</th><th>Nilai</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+                    : '<p class="muted" style="margin-top:12px; color:var(--gray)">Tidak ada klaim.</p>';
+            }
+
+            function sameBytes(a, b) {
+                if (!a || !b || a.length !== b.length) return false;
+                let diff = 0;
+                for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+                return diff === 0;
+            }
+
+            async function verify() {
+                const verdict = el('verdict');
+                const vtext = el('verdictText');
+                const note = el('verifyNote');
+                verdict.style.display = 'flex';
+                note.style.display = 'none';
+
+                const show = (ok, msg) => {
+                    verdict.className = 'verdict ' + (ok ? 'ok' : 'bad');
+                    vtext.textContent = msg;
+                };
+
+                if (!current) { show(false, 'Belum ada token yang bisa diverifikasi.'); return; }
+
+                const alg = el('algSel').value;
+                if (alg === 'none') {
+                    show(false, 'Alg = none — tanpa tanda tangan, tidak ada yang bisa diverifikasi (tidak aman).');
+                    return;
+                }
+                if (alg === 'RS256' || alg === 'ES256') {
+                    show(false, 'Algoritma asimetris (' + alg + ') tidak didukung di sini.');
+                    note.style.display = '';
+                    note.textContent = 'Verifikasi RS/ES perlu kunci publik (PEM) dan tidak disediakan di alat ini. Gunakan keluarga HMAC (HS256/384/512).';
+                    return;
+                }
+                if (!window.crypto || !window.crypto.subtle) { show(false, 'Web Crypto tidak tersedia — buka lewat HTTPS/localhost.'); return; }
+                if (!current.sigBytes) { show(false, 'Token tidak punya bagian tanda tangan.'); return; }
+                const secret = el('secret').value;
+                if (!secret) { show(false, 'Isi secret dulu.'); return; }
+
+                const hash = { HS256: 'SHA-256', HS384: 'SHA-384', HS512: 'SHA-512' }[alg];
+                try {
+                    const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash }, false, ['sign']);
+                    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(current.signingInput)));
+                    const ok = sameBytes(sig, current.sigBytes);
+                    const mismatch = current.alg && current.alg !== alg;
+                    show(ok, ok ? 'Signature Verified' + (mismatch ? ' (header menyebut ' + current.alg + ')' : '') : 'Invalid Signature' + (mismatch ? ' — header menyebut ' + current.alg : ''));
+                } catch (e) {
+                    show(false, 'Gagal memverifikasi: ' + (e.message || e));
+                }
+            }
+
+            // ── ENCODER ──────────────────────────────────────────────
+            async function encodeToken() {
+                const encStatus = el('encStatus');
+                const alg = el('encAlg').value;
+                const secret = el('encSecret').value;
+
+                let header, payload;
+                try { header = JSON.parse(el('encHeader').value); }
+                catch (e) { paint('hlEnc', ['header JSON tidak sah']); el('encOut').value = ''; encStatus.textContent = 'Header bukan JSON yang sah.'; return; }
+                try { payload = JSON.parse(el('encPayload').value); }
+                catch (e) { paint('hlEnc', ['payload JSON tidak sah']); el('encOut').value = ''; encStatus.textContent = 'Payload bukan JSON yang sah.'; return; }
+
+                // Paksa alg pada header (di memori) mengikuti pilihan tombol.
+                header.alg = alg;
+
+                const h = b64urlFromBytes(enc.encode(JSON.stringify(header)));
+                const p = b64urlFromBytes(enc.encode(JSON.stringify(payload)));
+                const signingInput = h + '.' + p;
+
+                let sig = '';
+                if (alg === 'none') {
+                    encStatus.textContent = 'Alg = none — token tanpa tanda tangan (tidak aman).';
+                } else {
+                    if (!window.crypto || !window.crypto.subtle) { encStatus.textContent = 'Web Crypto tidak tersedia — buka lewat HTTPS/localhost.'; return; }
+                    if (!secret) { encStatus.textContent = 'Secret tidak boleh kosong untuk menandatangani.'; return; }
+                    const hash = { HS256: 'SHA-256', HS384: 'SHA-384', HS512: 'SHA-512' }[alg];
+                    const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash }, false, ['sign']);
+                    sig = b64urlFromBytes(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(signingInput))));
+                    encStatus.textContent = 'Token ditandatangani dengan ' + alg + '.';
+                }
+
+                const token = signingInput + '.' + sig;
+                el('encOut').value = token;
+                paint('hlEnc', [h, p, sig]);
+            }
+
+            // ── Contoh token kanonik jwt.io ──────────────────────────
+            const EXAMPLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+
+            // ── Pemasangan event ─────────────────────────────────────
+            const tokenEl = el('token');
+            tokenEl.addEventListener('input', decodeToken);
+            tokenEl.addEventListener('scroll', () => { el('hl').scrollTop = tokenEl.scrollTop; });
+
+            el('btnExample').addEventListener('click', () => { tokenEl.value = EXAMPLE; el('secret').value = 'your-256-bit-secret'; decodeToken(); });
+            el('btnClearTok').addEventListener('click', () => { tokenEl.value = ''; decodeToken(); });
+            el('btnCopyTok').addEventListener('click', () => navigator.clipboard.writeText(tokenEl.value));
+            el('btnCopyHead').addEventListener('click', () => navigator.clipboard.writeText(el('headerOut').textContent));
+            el('btnCopyPay').addEventListener('click', () => navigator.clipboard.writeText(el('payloadOut').textContent));
+
+            el('btnClaims').addEventListener('click', () => {
+                const w = el('claimsWrap');
+                w.style.display = w.style.display === 'none' ? '' : 'none';
+            });
+
+            el('btnVerify').addEventListener('click', verify);
+            el('btnClearSecret').addEventListener('click', () => { el('secret').value = ''; el('verdict').style.display = 'none'; });
+
+            el('tabs').addEventListener('click', (e) => {
+                const b = e.target.closest('button');
+                if (!b) return;
+                const tab = b.dataset.tab;
+                document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('active', x === b));
+                el('tabDecode').style.display = tab === 'decode' ? '' : 'none';
+                el('tabEncode').style.display = tab === 'encode' ? '' : 'none';
+                if (tab === 'encode') encodeToken();
+            });
+
+            ['encHeader', 'encPayload', 'encSecret'].forEach((id) => el(id).addEventListener('input', encodeToken));
+            el('encAlg').addEventListener('change', () => {
+                // Sinkronkan alg ke editor header (tanpa mengganggu ketikan).
+                try {
+                    const h = JSON.parse(el('encHeader').value);
+                    h.alg = el('encAlg').value;
+                    el('encHeader').value = JSON.stringify(h, null, 2);
+                } catch (e) { /* header belum JSON sah — biarkan encodeToken melaporkannya */ }
+                encodeToken();
+            });
+            el('btnCopyEnc').addEventListener('click', () => navigator.clipboard.writeText(el('encOut').value));
+
+            // Muat contoh saat pertama dibuka.
+            tokenEl.value = EXAMPLE;
+            el('secret').value = 'your-256-bit-secret';
+            decodeToken();
+        })();
+    </script>
+</body>
+
+</html>

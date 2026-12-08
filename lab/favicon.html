@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Favicon — Lab</title>
+    <meta name="description" content="Buat favicon dari huruf atau emoji: pilih warna, bentuk, dan ukuran, lalu unduh PNG atau salin data URI.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/favicon.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .wrap { max-width: 900px; }
+        .preview { display: flex; align-items: center; justify-content: center; gap: 18px; background: #eef2f6; border-radius: 14px; padding: 24px; margin-bottom: 18px; }
+        .preview img { background: #fff; border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .1); }
+        .ctl { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .ctl label { font-size: .84rem; color: var(--gray); font-weight: 600; }
+        .code { font-family: 'JetBrains Mono', monospace; font-size: .8rem; background: var(--dark); color: #e6edf3; border-radius: 12px; padding: 12px; word-break: break-all; margin-top: 8px; max-height: 90px; overflow: auto; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar" style="max-width:900px">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Generator <span>Favicon</span></h1>
+        <p class="lead">Buat ikon situs dari satu atau dua huruf, atau emoji. Unduh sebagai PNG atau salin sebagai data URI.</p>
+
+        <div class="panel">
+            <div class="preview">
+                <img id="p16" width="16" height="16" alt="16">
+                <img id="p32" width="32" height="32" alt="32">
+                <img id="p64" width="64" height="64" alt="64">
+                <img id="p128" width="128" height="128" alt="128">
+            </div>
+
+            <div class="ctl"><label>Teks / emoji</label><input type="text" id="text" value="M" maxlength="2" style="width:100px"></div>
+            <div class="ctl"><label>Warna latar</label><input type="color" id="bg" value="#ff6b6b" style="width:60px;height:38px;border:none;background:none;cursor:pointer"></div>
+            <div class="ctl"><label>Warna teks</label><input type="color" id="fg" value="#ffffff" style="width:60px;height:38px;border:none;background:none;cursor:pointer"></div>
+            <div class="ctl"><label>Bentuk</label>
+                <select id="shape" style="width:auto">
+                    <option value="square">Kotak</option>
+                    <option value="rounded" selected>Kotak membulat</option>
+                    <option value="circle">Lingkaran</option>
+                </select>
+            </div>
+            <div class="ctl"><label>Ukuran unduh</label>
+                <select id="size" style="width:auto">
+                    <option>16</option><option>32</option><option selected>64</option><option>128</option><option>180</option><option>512</option>
+                </select>
+            </div>
+
+            <div class="row" style="margin-top:14px">
+                <button class="primary" id="download">⬇️ Unduh PNG</button>
+                <button id="copyData">Salin data URI (64px)</button>
+                <button id="copyTag">Salin tag &lt;link&gt;</button>
+            </div>
+            <div class="code" id="code"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const FONT_STACK = '"Poppins", "Apple Color Emoji", "Segoe UI Emoji", system-ui, sans-serif';
+
+            function draw(size) {
+                const c = document.createElement('canvas');
+                c.width = c.height = size;
+                const ctx = c.getContext('2d');
+                const r = size * (el('shape').value === 'circle' ? 0.5 : el('shape').value === 'rounded' ? 0.22 : 0);
+                ctx.fillStyle = el('bg').value;
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(0, 0, size, size, r);
+                else ctx.rect(0, 0, size, size);
+                ctx.fill();
+
+                const txt = el('text').value || 'M';
+                ctx.fillStyle = el('fg').value;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = `700 ${size * 0.58}px ${FONT_STACK}`;
+                ctx.fillText(txt, size / 2, size * 0.54);
+                return c.toDataURL('image/png');
+            }
+
+            function update() {
+                [16, 32, 64, 128].forEach((s) => { el('p' + s).src = draw(s); });
+                el('code').textContent = draw(64).slice(0, 120) + '…';
+            }
+
+            el('download').addEventListener('click', () => {
+                const size = parseInt(el('size').value, 10);
+                const a = document.createElement('a');
+                a.href = draw(size);
+                a.download = 'favicon-' + size + '.png';
+                a.click();
+            });
+            el('copyData').addEventListener('click', () => { navigator.clipboard.writeText(draw(64)); el('code').textContent = 'Data URI 64px disalin ke papan klip.'; });
+            el('copyTag').addEventListener('click', () => {
+                const tag = `<link rel="icon" type="image/png" href="${draw(64)}">`;
+                navigator.clipboard.writeText(tag);
+                el('code').textContent = 'Tag <link> disalin.';
+            });
+
+            ['text', 'bg', 'fg', 'shape'].forEach((id) => { el(id).addEventListener('input', update); el(id).addEventListener('change', update); });
+            update();
+        })();
+    </script>
+</body>
+
+</html>

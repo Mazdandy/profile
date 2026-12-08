@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator — Lab</title>
+    <meta name="description" content="Kalkulator ilmiah di peramban: operasi dasar, tanda kurung, pangkat, akar, dan fungsi trigonometri dengan mode derajat atau radian.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/calc.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .screen { background: var(--dark); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+        .screen #expr { background: transparent; border: none; color: #cfd6dd; font: 500 1.1rem 'JetBrains Mono', monospace; width: 100%; padding: 0; }
+        .screen #expr:focus { outline: none; }
+        .screen #result { color: #fff; font: 700 2rem 'JetBrains Mono', monospace; text-align: right; margin-top: 6px; word-break: break-all; }
+        .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .keys button { padding: 15px 0; font-size: 1.02rem; font-family: 'JetBrains Mono', monospace; }
+        .keys .fn { background: #e7edf2; font-size: .9rem; }
+        .keys .op { background: var(--teal); color: #fff; }
+        .keys .eq { grid-column: span 2; background: var(--coral); color: #fff; }
+        .keys .wide { grid-column: span 2; }
+        .mode { display: flex; gap: 8px; margin-bottom: 14px; }
+        .hist { margin-top: 16px; font-family: 'JetBrains Mono', monospace; font-size: .84rem; color: var(--gray); max-height: 120px; overflow: auto; }
+        .hist div { padding: 3px 0; border-bottom: 1px dashed var(--line); }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Kalkulator <span>Ilmiah</span></h1>
+        <p class="lead">Hitung ekspresi dengan tanda kurung, pangkat, akar, dan fungsi trigonometri. Mendukung papan tombol.</p>
+
+        <div class="panel">
+            <div class="mode">
+                <button class="pill active" id="btnDeg">Derajat</button>
+                <button class="pill" id="btnRad">Radian</button>
+            </div>
+            <div class="screen">
+                <input id="expr" readonly placeholder="Ketik angka atau tekan tombol…">
+                <div id="result">0</div>
+            </div>
+            <div class="keys" id="keys"></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Riwayat</h2>
+            <div class="hist" id="hist"><p class="meta">Belum ada perhitungan.</p></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            let deg = true;
+            let expr = '';
+
+            // ── Evaluator ekspresi (recursive descent, tanpa eval) ──
+            function calc(input) {
+                const s = input.replace(/\s+/g, '').toLowerCase()
+                    .replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').replace(/−/g, '-');
+                let i = 0;
+                const toRad = (x) => deg ? x * Math.PI / 180 : x;
+                const toDeg = (x) => deg ? x * 180 / Math.PI : x;
+                const FUNCS = {
+                    sin: (x) => Math.sin(toRad(x)), cos: (x) => Math.cos(toRad(x)), tan: (x) => Math.tan(toRad(x)),
+                    asin: (x) => toDeg(Math.asin(x)), acos: (x) => toDeg(Math.acos(x)), atan: (x) => toDeg(Math.atan(x)),
+                    sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, exp: Math.exp,
+                    ln: Math.log, log: Math.log10, round: Math.round, floor: Math.floor, ceil: Math.ceil
+                };
+                const peek = () => s[i];
+                function expr() {
+                    let v = term();
+                    while (peek() === '+' || peek() === '-') { const op = s[i++]; const r = term(); v = op === '+' ? v + r : v - r; }
+                    return v;
+                }
+                function term() {
+                    let v = power();
+                    while (peek() === '*' || peek() === '/' || peek() === '%') { const op = s[i++]; const r = power(); v = op === '*' ? v * r : op === '/' ? v / r : v % r; }
+                    return v;
+                }
+                function power() {
+                    const base = unary();
+                    if (peek() === '^') { i++; return Math.pow(base, power()); }
+                    return base;
+                }
+                function unary() {
+                    if (peek() === '-') { i++; return -unary(); }
+                    if (peek() === '+') { i++; return unary(); }
+                    return primary();
+                }
+                function primary() {
+                    if (peek() === '(') { i++; const v = expr(); if (peek() === ')') i++; return v; }
+                    const start = i;
+                    while (i < s.length && /[0-9.]/.test(s[i])) i++;
+                    if (i > start) return parseFloat(s.slice(start, i));
+                    const idStart = i;
+                    while (i < s.length && /[a-z]/.test(s[i])) i++;
+                    const name = s.slice(idStart, i);
+                    if (!name) throw new Error('Karakter tak dikenal: ' + (peek() || 'akhir ekspresi'));
+                    if (name === 'pi') return Math.PI;
+                    if (name === 'e') return Math.E;
+                    if (!FUNCS[name]) throw new Error('Fungsi tak dikenal: ' + name);
+                    if (peek() !== '(') throw new Error('Fungsi ' + name + ' butuh tanda kurung');
+                    i++; const arg = expr(); if (peek() === ')') i++;
+                    return FUNCS[name](arg);
+                }
+                const val = expr();
+                if (i < s.length) throw new Error('Ada sisa yang tak terbaca: ' + s.slice(i));
+                if (typeof val !== 'number' || Number.isNaN(val)) throw new Error('Hasil bukan angka');
+                return val;
+            }
+
+            const fmt = (n) => {
+                if (!isFinite(n)) return n > 0 ? '∞' : '-∞';
+                const r = Math.round(n * 1e12) / 1e12;
+                return Math.abs(r) >= 1e15 ? r.toExponential(8) : String(r);
+            };
+
+            // Tombol papan: [label, nilai-untuk-disisipkan, kelas]
+            const KEYS = [
+                ['C', 'clear', 'fn'], ['⌫', 'back', 'fn'], ['(', '(', 'fn'], [')', ')', 'fn'], ['^', '^', 'op'],
+                ['sin', 'sin(', 'fn'], ['cos', 'cos(', 'fn'], ['tan', 'tan(', 'fn'], ['√', 'sqrt(', 'fn'], ['ln', 'ln(', 'fn'],
+                ['7', '7', ''], ['8', '8', ''], ['9', '9', ''], ['÷', '/', 'op'], ['%', '%', 'op'],
+                ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['×', '*', 'op'], ['π', 'pi', 'fn'],
+                ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['−', '-', 'op'], ['e', 'e', 'fn'],
+                ['0', '0', ''], ['.', '.', ''], ['log', 'log(', 'fn'], ['=', 'eq', 'eq']
+            ];
+
+            const exprEl = document.getElementById('expr');
+            const resEl = document.getElementById('result');
+            const keysEl = document.getElementById('keys');
+            const histEl = document.getElementById('hist');
+
+            function update() {
+                exprEl.value = expr || '';
+                if (!expr) { resEl.textContent = '0'; resEl.style.color = '#fff'; return; }
+                try {
+                    resEl.textContent = fmt(calc(expr));
+                    resEl.style.color = '#fff';
+                } catch (e) {
+                    resEl.textContent = '…';
+                    resEl.style.color = '#ffb3b3';
+                }
+            }
+
+            function press(v) {
+                if (v === 'clear') { expr = ''; update(); return; }
+                if (v === 'back') { expr = expr.slice(0, -1); update(); return; }
+                if (v === 'eq') { commit(); return; }
+                expr += v;
+                update();
+            }
+
+            function commit() {
+                if (!expr) return;
+                try {
+                    const r = calc(expr);
+                    const line = document.createElement('div');
+                    line.textContent = expr + ' = ' + fmt(r);
+                    if (histEl.querySelector('p')) histEl.innerHTML = '';
+                    histEl.prepend(line);
+                    expr = fmt(r);
+                    resEl.textContent = fmt(r);
+                    resEl.style.color = '#fff';
+                    exprEl.value = expr;
+                } catch (e) {
+                    resEl.textContent = e.message;
+                    resEl.style.color = '#ffb3b3';
+                }
+            }
+
+            KEYS.forEach(([label, val, cls]) => {
+                const b = document.createElement('button');
+                b.textContent = label;
+                if (cls) b.className = cls;
+                b.addEventListener('click', () => press(val));
+                keysEl.appendChild(b);
+            });
+
+            document.getElementById('btnDeg').addEventListener('click', () => {
+                deg = true;
+                document.getElementById('btnDeg').classList.add('active');
+                document.getElementById('btnRad').classList.remove('active');
+                update();
+            });
+            document.getElementById('btnRad').addEventListener('click', () => {
+                deg = false;
+                document.getElementById('btnRad').classList.add('active');
+                document.getElementById('btnDeg').classList.remove('active');
+                update();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                const k = e.key;
+                if (/^[0-9.]$/.test(k)) press(k);
+                else if ('+-*/%^()'.includes(k)) press(k);
+                else if (k === 'Enter' || k === '=') { e.preventDefault(); commit(); }
+                else if (k === 'Backspace') { e.preventDefault(); press('back'); }
+                else if (k === 'Escape') press('clear');
+            });
+
+            update();
+        })();
+    </script>
+</body>
+
+</html>

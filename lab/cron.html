@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penjelas Cron — Lab</title>
+    <meta name="description" content="Terjemahkan ekspresi cron menjadi penjelasan bahasa manusia dan lihat perkiraan jadwal jalan berikutnya.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/cron.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .fields { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+        .fields .f { text-align: center; }
+        .fields .f .box { background: #fbfcfd; border: 2px solid var(--soft); border-radius: 10px; padding: 10px 6px; font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 1.05rem; }
+        .fields .f .lbl { font-size: .68rem; text-transform: uppercase; letter-spacing: .4px; color: var(--gray); margin-top: 5px; }
+        .desc { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 1.15rem; }
+        .nexts { font-family: 'JetBrains Mono', monospace; font-size: .88rem; }
+        .nexts div { padding: 5px 0; border-bottom: 1px dashed var(--line); }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Penjelas <span>Cron</span></h1>
+        <p class="lead">Masukkan ekspresi cron 5 kolom (menit jam tanggal bulan hari), lihat artinya dan jadwal berikutnya.</p>
+
+        <div class="panel">
+            <label class="field" for="expr">Ekspresi cron</label>
+            <input type="text" id="expr" class="mono" value="*/15 9-17 * * 1-5" spellcheck="false" autocomplete="off">
+            <div class="fields" id="fields"></div>
+            <p class="meta" id="status" style="margin-top:12px"></p>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Artinya</h2>
+            <div class="desc" id="desc">—</div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Jadwal berikutnya</h2>
+            <div class="nexts" id="nexts"><p class="meta">—</p></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const LABELS = ['Menit', 'Jam', 'Tanggal', 'Bulan', 'Hari'];
+            const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const DOW = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const DOW_NAMES = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+
+            const RANGE = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 6]];
+
+            // Kembangkan satu kolom cron menjadi daftar nilai yang cocok.
+            function expand(field, min, max, names) {
+                const set = new Set();
+                for (let part of field.split(',')) {
+                    part = part.trim();
+                    if (!part) continue;
+                    let step = 1;
+                    const slash = part.split('/');
+                    if (slash.length === 2) { step = parseInt(slash[1], 10); part = slash[0]; }
+                    let lo, hi;
+                    if (part === '*') { lo = min; hi = max; }
+                    else if (part.includes('-')) {
+                        const [a, b] = part.split('-');
+                        lo = names ? names[a] : parseInt(a, 10);
+                        hi = names ? names[b] : parseInt(b, 10);
+                    } else {
+                        lo = hi = names ? names[part] : parseInt(part, 10);
+                        if (hi === undefined) return null;
+                    }
+                    if (Number.isNaN(lo) || Number.isNaN(hi) || lo > hi || lo < min || hi > max) return null;
+                    for (let v = lo; v <= hi; v += step) set.add(v);
+                }
+                return [...set].sort((a, b) => a - b);
+            }
+
+            function describe(sets) {
+                const [min, hour, dom, mon, dow] = sets;
+                const all = (arr, a, b) => arr.length === (b - a + 1);
+                const parts = [];
+
+                // Waktu
+                let time = '';
+                if (all(min, 0, 59) && all(hour, 0, 23)) time = 'Setiap menit';
+                else if (all(hour, 0, 23)) time = `Menit ke-${min.join(', ')} setiap jam`;
+                else if (min.length === 1 && hour.length === 1) time = `Pukul ${String(hour[0]).padStart(2, '0')}:${String(min[0]).padStart(2, '0')}`;
+                else time = `Menit ke-${min.join(', ')} pada jam ${hour.join(', ')}`;
+                parts.push(time);
+
+                // Tanggal / bulan
+                if (!all(dom, 1, 31)) parts.push(`tanggal ${dom.join(', ')}`);
+                if (!all(mon, 1, 12)) parts.push(`bulan ${mon.map((m) => MONTHS[m - 1]).join(', ')}`);
+                if (!all(dow, 0, 6)) parts.push(`hari ${dow.map((d) => DOW[d]).join(', ')}`);
+                return parts.join(' · ') + '.';
+            }
+
+            function nextRuns(sets, n) {
+                const [mins, hours, doms, mons, dows] = sets;
+                const setM = new Set(mins), setH = new Set(hours), setDom = new Set(doms), setMon = new Set(mons), setDow = new Set(dows);
+                const res = [];
+                const d = new Date();
+                d.setSeconds(0, 0);
+                d.setMinutes(d.getMinutes() + 1);
+                const LIMIT = 24 * 60 * 366 * 3; // paling jauh ~3 tahun ke depan
+                for (let i = 0; i < LIMIT && res.length < n; i++) {
+                    if (setMon.has(d.getMonth() + 1) && setDom.has(d.getDate()) && setDow.has(d.getDay()) && setH.has(d.getHours()) && setM.has(d.getMinutes())) {
+                        res.push(new Date(d));
+                    }
+                    d.setMinutes(d.getMinutes() + 1);
+                }
+                return res;
+            }
+
+            function render() {
+                const raw = el('expr').value.trim().replace(/\s+/g, ' ');
+                const fieldsEl = el('fields');
+                fieldsEl.innerHTML = '';
+                const parts = raw ? raw.split(' ') : [];
+
+                LABELS.forEach((lbl, i) => {
+                    const d = document.createElement('div');
+                    d.className = 'f';
+                    d.innerHTML = `<div class="box">${esc(parts[i] !== undefined ? parts[i] : '*')}</div><div class="lbl">${lbl}</div>`;
+                    fieldsEl.appendChild(d);
+                });
+
+                const st = el('status');
+                if (parts.length !== 5) {
+                    st.textContent = 'Butuh tepat 5 kolom (contoh: */15 9-17 * * 1-5). Ditemukan ' + parts.length + '.';
+                    st.style.color = '#b23333';
+                    el('desc').textContent = '—';
+                    el('nexts').innerHTML = '<p class="meta">—</p>';
+                    return;
+                }
+
+                const sets = [];
+                for (let i = 0; i < 5; i++) {
+                    const names = i === 3 ? { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 } : (i === 4 ? DOW_NAMES : null);
+                    const expanded = expand(parts[i], RANGE[i][0], RANGE[i][1], names);
+                    if (!expanded || !expanded.length) {
+                        st.textContent = `Kolom "${LABELS[i]}" ("${parts[i]}") tidak sah.`;
+                        st.style.color = '#b23333';
+                        el('desc').textContent = '—';
+                        el('nexts').innerHTML = '<p class="meta">—</p>';
+                        return;
+                    }
+                    sets.push(expanded);
+                }
+                st.textContent = '';
+                el('desc').textContent = describe(sets);
+
+                const runs = nextRuns(sets, 5);
+                el('nexts').innerHTML = runs.length
+                    ? runs.map((d) => `<div>${d.toLocaleString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>`).join('')
+                    : '<p class="meta">Tidak ada jadwal dalam 3 tahun ke depan.</p>';
+            }
+
+            function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+            el('expr').addEventListener('input', render);
+            render();
+        })();
+    </script>
+</body>
+
+</html>

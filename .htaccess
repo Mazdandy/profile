@@ -1,0 +1,20 @@
+# ─────────────────────────────────────────────────────────────
+#  Mazdandy / loveonthe.cloud
+#  Kanonik tunggal: https://loveonthe.cloud  (HTTPS, tanpa www)
+#  Upload file ini ke public_html di cPanel.
+# ─────────────────────────────────────────────────────────────
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1) Paksa HTTPS sekaligus menuju domain kanonik dalam satu lompatan.
+    #    Tetap aman walau SSL diterminasi di proxy LiteSpeed/CDN.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https [NC]
+    RewriteRule ^(.*)$ https://loveonthe.cloud%{REQUEST_URI} [R=301,L]
+
+    # 2) Host lain (www maupun hostname sementara cPanel) diarahkan ke domain
+    #    kanonik, supaya tidak ada URL duplikat yang ikut terindeks Google.
+    RewriteCond %{HTTP_HOST} !^loveonthe\.cloud$ [NC]
+    RewriteRule ^(.*)$ https://loveonthe.cloud%{REQUEST_URI} [R=301,L]
+</IfModule>

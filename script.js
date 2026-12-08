@@ -32,3 +32,8 @@ document.querySelectorAll('.work-card, .skill-tag, .about-grid > *').forEach(el 
   el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
   observer.observe(el);
 });
+
+const footerYear = document.getElementById('footer-year');
+if (footerYear) {
+  footerYear.textContent = new Date().getFullYear();
+}

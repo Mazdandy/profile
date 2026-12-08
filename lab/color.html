@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Warna — Lab</title>
+    <meta name="description" content="Buat palet warna harmonis dari satu warna dasar dan periksa rasio kontras WCAG AA/AAA.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/color.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --coral: #ff6b6b; --teal: #4ecdc4; --dark: #292f36; --gray: #6b7280; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: var(--dark); background: #f7f9fb; line-height: 1.6; }
+        a { color: inherit; text-decoration: none; }
+        .topbar { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; max-width: 1000px; margin: 0 auto; }
+        .logo { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.1rem; }
+        .topbar a.back { font-size: .9rem; color: var(--gray); font-weight: 500; }
+        .topbar a.back:hover { color: var(--coral); }
+        .wrap { max-width: 1000px; margin: 0 auto; padding: 8px 24px 80px; }
+        h1 { font-family: 'Poppins', sans-serif; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.12; }
+        h1 span { color: var(--coral); }
+        .lead { color: var(--gray); margin-top: 10px; max-width: 640px; }
+        .panel { background: #fff; border-radius: 18px; padding: 22px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 18px 40px rgba(41, 47, 54, .07); margin-top: 22px; }
+        .panel h2 { font-family: 'Poppins', sans-serif; font-size: 1.05rem; margin-bottom: 14px; }
+        .base { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+        input[type=color] { width: 64px; height: 52px; border: none; background: none; cursor: pointer; padding: 0; }
+        input[type=text] { padding: 11px 14px; font: 600 15px 'JetBrains Mono', monospace; text-transform: uppercase; border: 2px solid #e6eaee; border-radius: 11px; background: #fbfcfd; width: 140px; }
+        input[type=text]:focus { outline: none; border-color: var(--teal); }
+        button { font: inherit; font-weight: 600; cursor: pointer; border: none; border-radius: 11px; padding: 11px 18px; background: #eef1f4; color: var(--dark); transition: background .12s; }
+        button:hover { background: #e3e8ed; }
+        button.primary { background: var(--coral); color: #fff; }
+        button.primary:hover { box-shadow: 0 10px 22px rgba(255, 107, 107, .3); }
+        .meta { font-size: .85rem; color: var(--gray); font-family: 'JetBrains Mono', monospace; }
+        .harmony { margin-top: 18px; }
+        .harmony h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .6px; color: var(--gray); margin-bottom: 8px; }
+        .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+        .sw { flex: 1 1 90px; min-width: 78px; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 16px rgba(41, 47, 54, .08); cursor: pointer; }
+        .sw .chip { height: 74px; }
+        .sw .code { font: 600 11.5px 'JetBrains Mono', monospace; padding: 7px 8px; background: #fff; text-align: center; }
+        .sw:hover .chip { outline: 3px solid rgba(41, 47, 54, .2); outline-offset: -3px; }
+        .contrast { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center; }
+        .picker { display: flex; align-items: center; gap: 12px; }
+        .ratio { text-align: center; }
+        .ratio .big { font-family: 'Poppins', sans-serif; font-size: 2.6rem; font-weight: 800; }
+        .ratio .lbl { color: var(--gray); font-size: .85rem; }
+        .badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+        .badge { font-size: .76rem; font-weight: 700; padding: 4px 11px; border-radius: 20px; }
+        .pass { background: #eafff4; color: #0a7a4a; }
+        .fail { background: #ffe9e9; color: #b23; }
+        .preview { margin-top: 18px; border-radius: 14px; padding: 24px; text-align: center; }
+        .preview .big { font-size: 1.5rem; font-weight: 700; }
+        .preview .small { font-size: .95rem; margin-top: 6px; }
+        .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; padding: 12px 22px; border-radius: 30px; font-size: .9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        @media (max-width: 640px) { .contrast { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Studio <span>Warna</span></h1>
+        <p class="lead">Pilih satu warna dasar, lihat palet harmonisnya, lalu periksa apakah pasangan warna
+            teks &amp; latar memenuhi standar aksesibilitas WCAG.</p>
+
+        <div class="panel">
+            <h2>Warna dasar</h2>
+            <div class="base">
+                <input type="color" id="picker" value="#ff6b6b">
+                <input type="text" id="hex" value="#FF6B6B" maxlength="7">
+                <button class="primary" id="random">🎲 Acak</button>
+                <span class="meta" id="meta"></span>
+            </div>
+
+            <div id="harmonies"></div>
+        </div>
+
+        <div class="panel">
+            <h2>Cek kontras (WCAG)</h2>
+            <div class="contrast">
+                <div class="picker">
+                    <div>
+                        <div class="meta" style="margin-bottom:4px">Teks</div>
+                        <input type="color" id="fg" value="#292f36">
+                    </div>
+                    <button id="swapc" title="Tukar">⇄</button>
+                    <div>
+                        <div class="meta" style="margin-bottom:4px">Latar</div>
+                        <input type="color" id="bg" value="#ffffff">
+                    </div>
+                </div>
+                <div class="ratio">
+                    <div class="big" id="ratioVal">—</div>
+                    <div class="lbl">rasio kontras</div>
+                    <div class="badges" id="badges"></div>
+                </div>
+            </div>
+            <div class="preview" id="preview">
+                <div class="big">Contoh teks besar</div>
+                <div class="small">Teks kecil biasa seperti paragraf ini harus tetap terbaca nyaman.</div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const picker = document.getElementById('picker');
+            const hexInput = document.getElementById('hex');
+            const harmoniesEl = document.getElementById('harmonies');
+            const metaEl = document.getElementById('meta');
+            const fg = document.getElementById('fg');
+            const bg = document.getElementById('bg');
+            const ratioVal = document.getElementById('ratioVal');
+            const badgesEl = document.getElementById('badges');
+            const preview = document.getElementById('preview');
+            const toastEl = document.getElementById('toast');
+
+            function hexToRgb(hex) {
+                let h = hex.replace('#', '').trim();
+                if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+                if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+                return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+            }
+
+            function rgbToHex(rgb) {
+                return '#' + rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+            }
+
+            function rgbToHsl([r, g, b]) {
+                r /= 255; g /= 255; b /= 255;
+                const max = Math.max(r, g, b), min = Math.min(r, g, b);
+                let h = 0, s = 0;
+                const l = (max + min) / 2;
+                if (max !== min) {
+                    const d = max - min;
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+                    else if (max === g) h = (b - r) / d + 2;
+                    else h = (r - g) / d + 4;
+                    h /= 6;
+                }
+                return [h * 360, s * 100, l * 100];
+            }
+
+            function hslToHex(h, s, l) {
+                h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+                const c = (1 - Math.abs(2 * l - 1)) * s;
+                const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+                const m = l - c / 2;
+                let r = 0, g = 0, b = 0;
+                if (h < 60) [r, g, b] = [c, x, 0];
+                else if (h < 120) [r, g, b] = [x, c, 0];
+                else if (h < 180) [r, g, b] = [0, c, x];
+                else if (h < 240) [r, g, b] = [0, x, c];
+                else if (h < 300) [r, g, b] = [x, 0, c];
+                else [r, g, b] = [c, 0, x];
+                return rgbToHex([(r + m) * 255, (g + m) * 255, (b + m) * 255]);
+            }
+
+            function luminance([r, g, b]) {
+                const a = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+                return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+            }
+
+            function contrastRatio(h1, h2) {
+                const l1 = luminance(hexToRgb(h1)), l2 = luminance(hexToRgb(h2));
+                const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+                return (hi + 0.05) / (lo + 0.05);
+            }
+
+            let toastTimer = null;
+            function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500); }
+
+            async function copy(text) {
+                try { await navigator.clipboard.writeText(text); toast(text + ' tersalin'); }
+                catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast(text + ' tersalin'); }
+            }
+
+            const harmonyDefs = [
+                { name: 'Monokrom', hues: [0], lights: [88, 74, 60, 46, 32] },
+                { name: 'Analog', hues: [-30, -15, 0, 15, 30], lights: [56] },
+                { name: 'Komplementer', hues: [0, 180], lights: [56, 72] },
+                { name: 'Triad', hues: [0, 120, 240], lights: [58] },
+                { name: 'Tetrad', hues: [0, 90, 180, 270], lights: [58] },
+            ];
+
+            function renderHarmonies(baseHex) {
+                const [h, s] = rgbToHsl(hexToRgb(baseHex));
+                harmoniesEl.innerHTML = harmonyDefs.map((def) => {
+                    let chips = '';
+                    def.hues.forEach((dh) => {
+                        def.lights.forEach((l) => {
+                            const hex = hslToHex(h + dh, s, l);
+                            chips += `<div class="sw" data-hex="${hex}"><div class="chip" style="background:${hex}"></div><div class="code">${hex}</div></div>`;
+                        });
+                    });
+                    return `<div class="harmony"><h3>${def.name}</h3><div class="swatches">${chips}</div></div>`;
+                }).join('');
+            }
+
+            function setBase(hex, syncPicker) {
+                const rgb = hexToRgb(hex);
+                if (!rgb) return;
+                hex = rgbToHex(rgb);
+                hexInput.value = hex;
+                if (syncPicker !== false) picker.value = hex;
+                const [h, s, l] = rgbToHsl(rgb);
+                metaEl.textContent = `rgb(${rgb.join(', ')}) · hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
+                renderHarmonies(hex);
+            }
+
+            function updateContrast() {
+                const f = fg.value, b = bg.value;
+                const ratio = contrastRatio(f, b);
+                ratioVal.textContent = ratio.toFixed(2) + ':1';
+                const checks = [
+                    ['AA teks kecil', ratio >= 4.5], ['AAA teks kecil', ratio >= 7],
+                    ['AA teks besar', ratio >= 3], ['AAA teks besar', ratio >= 4.5],
+                ];
+                badgesEl.innerHTML = checks.map(([n, ok]) => `<span class="badge ${ok ? 'pass' : 'fail'}">${ok ? '✓' : '✕'} ${n}</span>`).join('');
+                preview.style.background = b;
+                preview.style.color = f;
+            }
+
+            picker.addEventListener('input', () => setBase(picker.value, false));
+            hexInput.addEventListener('input', () => { if (hexToRgb(hexInput.value)) setBase(hexInput.value, true); });
+            document.getElementById('random').addEventListener('click', () => setBase(hslToHex(Math.random() * 360, 60 + Math.random() * 25, 50), true));
+            harmoniesEl.addEventListener('click', (e) => { const sw = e.target.closest('.sw'); if (sw) copy(sw.dataset.hex); });
+            fg.addEventListener('input', updateContrast);
+            bg.addEventListener('input', updateContrast);
+            document.getElementById('swapc').addEventListener('click', () => { const t = fg.value; fg.value = bg.value; bg.value = t; updateContrast(); });
+
+            setBase(picker.value);
+            updateContrast();
+        })();
+    </script>
+</body>
+
+</html>

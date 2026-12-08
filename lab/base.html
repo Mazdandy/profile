@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konverter Basis Bilangan — Lab</title>
+    <meta name="description" content="Ubah bilangan antar basis: biner, oktal, desimal, heksadesimal, dan basis kustom 2–36, lengkap dengan tampilan bit.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/base.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .out-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: center; margin-top: 10px; }
+        .out-row .lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .4px; color: var(--gray); font-weight: 700; }
+        .out-row .val { font-family: 'JetBrains Mono', monospace; font-weight: 600; background: #fbfcfd; border: 2px solid var(--soft); border-radius: 10px; padding: 9px 12px; word-break: break-all; min-height: 40px; }
+        .val:empty::before { content: '—'; color: var(--gray); }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Konverter <span>Basis Bilangan</span></h1>
+        <p class="lead">Ketik bilangan pada basis mana pun, lihat hasilnya di basis lain. Mendukung basis 2 sampai 36.</p>
+
+        <div class="panel">
+            <div class="grid2">
+                <div>
+                    <label class="field" for="input">Bilangan</label>
+                    <input type="text" id="input" value="255" class="mono" autocomplete="off" spellcheck="false">
+                </div>
+                <div>
+                    <label class="field" for="fromBase">Dari basis</label>
+                    <select id="fromBase">
+                        <option value="2">2 — Biner</option>
+                        <option value="8">8 — Oktal</option>
+                        <option value="10" selected>10 — Desimal</option>
+                        <option value="16">16 — Heksadesimal</option>
+                        <option value="36">36</option>
+                    </select>
+                </div>
+            </div>
+            <p class="meta" id="status" style="margin-top:10px"></p>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Hasil</h2>
+            <div class="out-row"><span class="lbl">Biner (2)</span><span class="val" id="o2"></span></div>
+            <div class="out-row"><span class="lbl">Oktal (8)</span><span class="val" id="o8"></span></div>
+            <div class="out-row"><span class="lbl">Desimal (10)</span><span class="val" id="o10"></span></div>
+            <div class="out-row"><span class="lbl">Heks (16)</span><span class="val" id="o16"></span></div>
+            <div class="out-row"><span class="lbl">Basis 36</span><span class="val" id="o36"></span></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Basis kustom</h2>
+            <div class="row">
+                <input type="number" id="customBase" value="3" min="2" max="36" class="mono" style="width:110px">
+                <span class="meta">→</span>
+                <span class="val mono" id="oCustom" style="flex:1; background:#fbfcfd; border:2px solid var(--soft); border-radius:10px; padding:9px 12px"></span>
+            </div>
+            <p class="meta" style="margin-top:10px" id="bits">Bit: —</p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+            function parseValue(str, base) {
+                const s = str.trim().toLowerCase().replace(/^0[bxo]/, '');
+                if (!s) return null;
+                let val = 0n;
+                for (const ch of s) {
+                    const d = DIGITS.indexOf(ch);
+                    if (d < 0 || d >= base) return null;
+                    val = val * BigInt(base) + BigInt(d);
+                }
+                return val;
+            }
+            function toBase(val, base) {
+                if (val === 0n) return '0';
+                let s = '';
+                const b = BigInt(base);
+                while (val > 0n) { s = DIGITS[Number(val % b)] + s; val /= b; }
+                return s;
+            }
+
+            function render() {
+                const raw = el('input').value;
+                const base = parseInt(el('fromBase').value, 10);
+                const val = parseValue(raw, base);
+                const st = el('status');
+                const outs = ['o2', 'o8', 'o10', 'o16', 'o36'];
+
+                if (val === null) {
+                    outs.forEach((id) => el(id).textContent = '');
+                    el('oCustom').textContent = '';
+                    el('bits').textContent = 'Bit: —';
+                    st.textContent = raw.trim() ? 'Bilangan tidak sah untuk basis ' + base + '.' : '';
+                    st.style.color = '#b23333';
+                    return;
+                }
+                st.textContent = '';
+                const neg = val < 0n; const abs = neg ? -val : val;
+                const pre = neg ? '-' : '';
+                el('o2').textContent = pre + toBase(abs, 2);
+                el('o8').textContent = pre + toBase(abs, 8);
+                el('o10').textContent = pre + toBase(abs, 10);
+                el('o16').textContent = pre + toBase(abs, 16);
+                el('o36').textContent = pre + toBase(abs, 36);
+
+                const cb = Math.max(2, Math.min(36, parseInt(el('customBase').value, 10) || 2));
+                el('oCustom').textContent = pre + toBase(abs, cb);
+
+                const bin = toBase(abs, 2);
+                el('bits').textContent = 'Bit: ' + bin.length + ' · ' + (abs <= 0xffffffffn ? 'masuk rentang 32-bit' : 'di luar 32-bit');
+            }
+
+            el('input').addEventListener('input', render);
+            el('fromBase').addEventListener('change', render);
+            el('customBase').addEventListener('input', render);
+            render();
+        })();
+    </script>
+</body>
+
+</html>

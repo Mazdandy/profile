@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tap Tempo — Lab</title>
+    <meta name="description" content="Ketuk untuk mengukur BPM (tempo) sebuah lagu, lengkap dengan metronom dan pengukur kestabilan ketukan.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/bpm.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --coral: #ff6b6b; --teal: #4ecdc4; --dark: #292f36; --gray: #6b7280; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: var(--dark); background: #f7f9fb; line-height: 1.6; }
+        a { color: inherit; text-decoration: none; }
+        .topbar { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; max-width: 1000px; margin: 0 auto; }
+        .logo { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.1rem; }
+        .topbar a.back { font-size: .9rem; color: var(--gray); font-weight: 500; }
+        .topbar a.back:hover { color: var(--coral); }
+        .wrap { max-width: 1000px; margin: 0 auto; padding: 8px 24px 80px; }
+        h1 { font-family: 'Poppins', sans-serif; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.12; }
+        h1 span { color: var(--coral); }
+        .lead { color: var(--gray); margin-top: 10px; max-width: 640px; }
+        .panel { background: #fff; border-radius: 18px; padding: 22px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 18px 40px rgba(41, 47, 54, .07); margin-top: 22px; }
+        .panel h2 { font-family: 'Poppins', sans-serif; font-size: 1.05rem; margin-bottom: 14px; }
+
+        .tapzone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 4px; }
+        .dot { width: 132px; height: 132px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ffb199, var(--coral)); box-shadow: 0 18px 40px rgba(255, 107, 107, .28); transition: transform .08s ease; }
+        .dot.beat { transform: scale(1.12); }
+        .dot.accent { background: radial-gradient(circle at 34% 30%, #8ef0e6, var(--teal)); box-shadow: 0 18px 40px rgba(78, 205, 196, .4); }
+        .bpm { font-family: 'Poppins', sans-serif; font-size: clamp(3.4rem, 12vw, 5.4rem); font-weight: 800; line-height: 1; margin-top: 10px; letter-spacing: -1px; }
+        .bpm small { font-size: 1.1rem; font-weight: 700; color: var(--gray); letter-spacing: 0; margin-left: 6px; }
+        .tapbtn { margin-top: 14px; width: 100%; max-width: 420px; padding: 22px; font: 700 1.15rem 'Poppins', sans-serif; color: #fff; background: var(--dark); border: none; border-radius: 16px; cursor: pointer; letter-spacing: .4px; transition: transform .06s ease, background .15s; user-select: none; -webkit-tap-highlight-color: transparent; }
+        .tapbtn:hover { background: #1e242a; }
+        .tapbtn:active, .tapbtn.hit { transform: scale(.98); background: var(--coral); }
+        .hint { color: var(--gray); font-size: .85rem; margin-top: 10px; text-align: center; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+        .stat { background: #fbfcfd; border: 2px solid #eef1f4; border-radius: 13px; padding: 12px 14px; text-align: center; }
+        .stat .k { font-size: .74rem; text-transform: uppercase; letter-spacing: .5px; color: var(--gray); font-weight: 600; }
+        .stat .v { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 1.15rem; margin-top: 3px; }
+        .stability { margin-top: 14px; }
+        .bar { height: 8px; border-radius: 20px; background: #eef1f4; overflow: hidden; }
+        .bar i { display: block; height: 100%; width: 0; background: var(--teal); transition: width .25s ease, background .25s; }
+        .stability .lbl { display: flex; justify-content: space-between; font-size: .8rem; color: var(--gray); margin-top: 6px; }
+
+        .metro { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+        .metro .field { display: flex; flex-direction: column; gap: 4px; }
+        .metro .field label { font-size: .74rem; text-transform: uppercase; letter-spacing: .5px; color: var(--gray); font-weight: 600; }
+        input[type=number], select { padding: 10px 12px; font: 600 15px 'JetBrains Mono', monospace; border: 2px solid #e6eaee; border-radius: 11px; background: #fbfcfd; width: 110px; }
+        select { width: auto; font-family: 'Inter', sans-serif; }
+        input[type=number]:focus, select:focus { outline: none; border-color: var(--teal); }
+        button { font: inherit; font-weight: 600; cursor: pointer; border: none; border-radius: 11px; padding: 11px 18px; background: #eef1f4; color: var(--dark); transition: background .12s; }
+        button:hover { background: #e3e8ed; }
+        button.primary { background: var(--coral); color: #fff; }
+        button.primary:hover { box-shadow: 0 10px 22px rgba(255, 107, 107, .3); }
+        button.on { background: var(--teal); color: #fff; }
+        .beats { display: flex; gap: 8px; margin-left: auto; }
+        .beats i { width: 14px; height: 14px; border-radius: 50%; background: #e6eaee; transition: transform .08s ease, background .08s; }
+        .beats i.on { background: var(--coral); transform: scale(1.35); }
+        .beats i.on.accent { background: var(--teal); }
+        .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+        .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; padding: 12px 22px; border-radius: 30px; font-size: .9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        @media (max-width: 560px) { .stats { grid-template-columns: 1fr 1fr; } .beats { margin-left: 0; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Tap <span>Tempo</span></h1>
+        <p class="lead">Ketuk mengikuti irama lagu untuk mengukur tempo (BPM). Setelah terukur, nyalakan
+            metronom untuk berlatih. Semua proses berjalan di peramban Anda.</p>
+
+        <div class="panel">
+            <div class="tapzone">
+                <div class="dot" id="dot"></div>
+                <div class="bpm" id="bpmVal">—<small>BPM</small></div>
+                <button class="tapbtn" id="tapBtn" type="button">KETUK DI SINI</button>
+                <p class="hint" id="hint">Ketuk minimal 4 kali (atau tekan tombol spasi) untuk hasil yang akurat.</p>
+            </div>
+
+            <div class="stats">
+                <div class="stat">
+                    <div class="k">Ketukan</div>
+                    <div class="v" id="tapCount">0</div>
+                </div>
+                <div class="stat">
+                    <div class="k">Interval rata-rata</div>
+                    <div class="v" id="intervalVal">—</div>
+                </div>
+                <div class="stat">
+                    <div class="k">Setara not</div>
+                    <div class="v" id="noteVal">—</div>
+                </div>
+            </div>
+
+            <div class="stability">
+                <div class="bar"><i id="stabBar"></i></div>
+                <div class="lbl"><span id="stabLabel">Kestabilan ketukan: —</span><span id="stabHint">makin rata, makin baik</span></div>
+            </div>
+
+            <div class="row">
+                <button id="half" type="button">÷2</button>
+                <button id="double" type="button">×2</button>
+                <button id="copy" type="button">Salin BPM</button>
+                <button id="reset" type="button">Reset</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Metronom</h2>
+            <div class="metro">
+                <div class="field">
+                    <label for="mbpm">Tempo (BPM)</label>
+                    <input type="number" id="mbpm" min="20" max="300" value="120">
+                </div>
+                <div class="field">
+                    <label for="beats">Ketukan per birama</label>
+                    <select id="beats">
+                        <option value="2">2/4</option>
+                        <option value="3">3/4</option>
+                        <option value="4" selected>4/4</option>
+                        <option value="6">6/8</option>
+                    </select>
+                </div>
+                <button class="primary" id="metroBtn" type="button">▶ Mulai</button>
+                <button id="soundBtn" type="button" class="on">🔊 Suara aktif</button>
+                <div class="beats" id="beatsDots"></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const dot = document.getElementById('dot');
+            const tapBtn = document.getElementById('tapBtn');
+            const bpmVal = document.getElementById('bpmVal');
+            const hint = document.getElementById('hint');
+            const tapCount = document.getElementById('tapCount');
+            const intervalVal = document.getElementById('intervalVal');
+            const noteVal = document.getElementById('noteVal');
+            const stabBar = document.getElementById('stabBar');
+            const stabLabel = document.getElementById('stabLabel');
+            const toastEl = document.getElementById('toast');
+            const mbpm = document.getElementById('mbpm');
+            const beatsSel = document.getElementById('beats');
+            const metroBtn = document.getElementById('metroBtn');
+            const soundBtn = document.getElementById('soundBtn');
+            const beatsDots = document.getElementById('beatsDots');
+
+            const RESET_MS = 2500; // jeda yang dianggap mulai ulang ketukan
+            let taps = [];
+            let bpm = null;
+
+            // ── Ukur tempo dari ketukan ──────────────────────────────────────
+            function analyze() {
+                const intervals = [];
+                for (let i = 1; i < taps.length; i++) intervals.push(taps[i] - taps[i - 1]);
+
+                const valid = intervals.filter((v) => v >= 120 && v <= 2000);
+                if (!valid.length) return null;
+
+                // Buang ketukan yang menyimpang jauh dari median (misketuk / jeda).
+                const sorted = [...valid].sort((a, b) => a - b);
+                const median = sorted[Math.floor(sorted.length / 2)];
+                const good = valid.filter((v) => Math.abs(v - median) <= median * 0.25);
+                const use = good.length >= 2 ? good : valid;
+
+                const mean = use.reduce((a, b) => a + b, 0) / use.length;
+                const variance = use.reduce((a, b) => a + (b - mean) ** 2, 0) / use.length;
+                const cv = Math.sqrt(variance) / mean; // koefisien variasi → ukuran kestabilan
+
+                return { bpm: 60000 / mean, mean, cv, samples: use.length };
+            }
+
+            function notation(value) {
+                const map = [[40, 'Largo'], [60, 'Larghetto'], [66, 'Adagio'], [76, 'Andante'],
+                    [108, 'Moderato'], [120, 'Allegro'], [168, 'Presto'], [999, 'Prestissimo']];
+                for (const [limit, name] of map) if (value < limit) return name;
+                return 'Prestissimo';
+            }
+
+            function formatStability(cv) {
+                if (cv < 0.03) return { pct: 100, color: '#0a7a4a', label: 'Sangat stabil' };
+                if (cv < 0.07) return { pct: 80, color: '#4ecdc4', label: 'Stabil' };
+                if (cv < 0.15) return { pct: 55, color: '#e6a817', label: 'Cukup stabil' };
+                return { pct: 25, color: '#d64545', label: 'Kurang stabil' };
+            }
+
+            function render() {
+                tapCount.textContent = String(taps.length);
+
+                if (bpm === null) {
+                    bpmVal.innerHTML = '—<small>BPM</small>';
+                    intervalVal.textContent = '—';
+                    noteVal.textContent = '—';
+                    stabBar.style.width = '0';
+                    stabLabel.textContent = 'Kestabilan ketukan: —';
+                    return;
+                }
+
+                bpmVal.innerHTML = Math.round(bpm.bpm) + '<small>BPM</small>';
+                intervalVal.textContent = Math.round(bpm.mean) + ' ms';
+                noteVal.textContent = notation(bpm.bpm);
+
+                const s = formatStability(bpm.cv);
+                stabBar.style.width = s.pct + '%';
+                stabBar.style.background = s.color;
+                stabLabel.textContent = 'Kestabilan ketukan: ' + s.label;
+            }
+
+            function tapFlash() {
+                tapBtn.classList.add('hit');
+                setTimeout(() => tapBtn.classList.remove('hit'), 90);
+                dot.classList.add('beat');
+                setTimeout(() => dot.classList.remove('beat'), 90);
+            }
+
+            function tap() {
+                const now = performance.now();
+                if (taps.length && now - taps[taps.length - 1] > RESET_MS) {
+                    taps = []; // jeda panjang → mulai hitungan baru
+                }
+                taps.push(now);
+                tapFlash();
+
+                bpm = analyze();
+                render();
+
+                if (taps.length >= 4 && bpm) {
+                    hint.textContent = 'Terukur ' + Math.round(bpm.bpm) + ' BPM dari ' + taps.length + ' ketukan.';
+                    mbpm.value = String(Math.round(bpm.bpm));
+                }
+            }
+
+            function resetTaps() {
+                taps = [];
+                bpm = null;
+                hint.textContent = 'Ketuk minimal 4 kali (atau tekan tombol spasi) untuk hasil yang akurat.';
+                render();
+            }
+
+            tapBtn.addEventListener('click', tap);
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+                    e.preventDefault();
+                    tap();
+                }
+            });
+            document.getElementById('reset').addEventListener('click', resetTaps);
+
+            function setBpm(value) {
+                value = Math.max(20, Math.min(300, Math.round(value)));
+                mbpm.value = String(value);
+                bpm = { bpm: value, mean: 60000 / value, cv: 0, samples: 1 };
+                render();
+            }
+            document.getElementById('half').addEventListener('click', () => { const v = bpm ? bpm.bpm : Number(mbpm.value); setBpm(v / 2); });
+            document.getElementById('double').addEventListener('click', () => { const v = bpm ? bpm.bpm : Number(mbpm.value); setBpm(v * 2); });
+
+            let toastTimer = null;
+            function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500); }
+            document.getElementById('copy').addEventListener('click', async () => {
+                const v = bpm ? Math.round(bpm.bpm) : Math.round(Number(mbpm.value));
+                try { await navigator.clipboard.writeText(String(v)); }
+                catch (e) { const t = document.createElement('textarea'); t.value = String(v); document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+                toast(v + ' BPM tersalin');
+            });
+
+            // ── Metronom ─────────────────────────────────────────────────────
+            let audioCtx = null;
+            let timer = null;
+            let running = false;
+            let beat = 0;
+            let soundOn = true;
+
+            function renderDots() {
+                const n = Number(beatsSel.value);
+                beatsDots.innerHTML = Array.from({ length: n }, () => '<i></i>').join('');
+            }
+
+            function flashBeat(index) {
+                const items = beatsDots.children;
+                for (let i = 0; i < items.length; i++) items[i].classList.remove('on', 'accent');
+                if (items[index]) {
+                    items[index].classList.add('on');
+                    if (index === 0) items[index].classList.add('accent');
+                }
+                dot.classList.add('beat');
+                dot.classList.toggle('accent', index === 0);
+                setTimeout(() => { dot.classList.remove('beat'); dot.classList.remove('accent'); }, 90);
+            }
+
+            function click(accent) {
+                if (!soundOn) return;
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const t = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = accent ? 1400 : 900;
+                gain.gain.setValueAtTime(0.0001, t);
+                gain.gain.exponentialRampToValueAtTime(0.5, t + 0.001);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+                osc.connect(gain).connect(audioCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.1);
+            }
+
+            function scheduleInterval() {
+                const value = Math.max(20, Math.min(300, Number(mbpm.value) || 120));
+                return 60000 / value;
+            }
+
+            function startMetro() {
+                running = true;
+                beat = 0;
+                metroBtn.textContent = '■ Berhenti';
+                metroBtn.classList.add('on');
+                const tick = () => {
+                    if (!running) return;
+                    const perBar = Number(beatsSel.value);
+                    click(beat === 0);
+                    flashBeat(beat);
+                    beat = (beat + 1) % perBar;
+                    timer = setTimeout(tick, scheduleInterval());
+                };
+                tick();
+            }
+
+            function stopMetro() {
+                running = false;
+                clearTimeout(timer);
+                timer = null;
+                metroBtn.textContent = '▶ Mulai';
+                metroBtn.classList.remove('on');
+                dot.classList.remove('beat', 'accent');
+                const items = beatsDots.children;
+                for (let i = 0; i < items.length; i++) items[i].classList.remove('on', 'accent');
+            }
+
+            metroBtn.addEventListener('click', () => { running ? stopMetro() : startMetro(); });
+            mbpm.addEventListener('input', () => { if (running) { clearTimeout(timer); running = false; startMetro(); } });
+            beatsSel.addEventListener('change', () => { renderDots(); if (running) { clearTimeout(timer); running = false; startMetro(); } });
+            soundBtn.addEventListener('click', () => {
+                soundOn = !soundOn;
+                soundBtn.textContent = soundOn ? '🔊 Suara aktif' : '🔇 Suara mati';
+                soundBtn.classList.toggle('on', soundOn);
+            });
+
+            renderDots();
+            render();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Tanggal — Lab</title>
+    <meta name="description" content="Hitung selisih dua tanggal, tambah atau kurangi hari, dan ketahui jumlah hari kerja serta usia.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/datecalc.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .out { margin-top: 16px; padding: 18px; border-radius: 14px; background: linear-gradient(135deg, rgba(255, 107, 107, .07), rgba(78, 205, 196, .09)); }
+        .out .big { font-family: 'Poppins', sans-serif; font-size: 1.7rem; font-weight: 800; }
+        input[type=date] { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Kalkulator <span>Tanggal</span></h1>
+        <p class="lead">Alat hitung hari: selisih dua tanggal, penjumlahan/pengurangan, jumlah hari kerja, dan usia.</p>
+
+        <div class="panel">
+            <h2 class="tight">Selisih dua tanggal</h2>
+            <div class="grid2">
+                <div><label class="field" for="d1">Tanggal mulai</label><input type="date" id="d1"></div>
+                <div><label class="field" for="d2">Tanggal akhir</label><input type="date" id="d2"></div>
+            </div>
+            <div class="out" id="diffOut">—</div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Tambah / kurang</h2>
+            <div class="grid3">
+                <div><label class="field" for="base">Tanggal awal</label><input type="date" id="base"></div>
+                <div><label class="field" for="amount">Jumlah (boleh negatif)</label><input type="number" id="amount" value="30"></div>
+                <div><label class="field" for="unitSel">Satuan</label>
+                    <select id="unitSel">
+                        <option value="day">Hari</option>
+                        <option value="week">Minggu</option>
+                        <option value="month" selected>Bulan</option>
+                        <option value="year">Tahun</option>
+                    </select>
+                </div>
+            </div>
+            <div class="out" id="addOut">—</div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Usia</h2>
+            <div><label class="field" for="birth">Tanggal lahir</label><input type="date" id="birth"></div>
+            <div class="out" id="ageOut">—</div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const DAY = 86400000;
+
+            const iso = (d) => d.toISOString().slice(0, 10);
+
+            // Ubah "YYYY-MM-DD" menjadi cap waktu UTC agar bebas dari efek zona waktu/DST.
+            function utc(str) {
+                const [y, m, d] = str.split('-').map(Number);
+                return Date.UTC(y, m - 1, d);
+            }
+
+            function fmtLong(ms) {
+                return new Date(ms).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+            }
+
+            function businessDays(t1, t2) {
+                const a = Math.min(t1, t2), b = Math.max(t1, t2);
+                const total = Math.round((b - a) / DAY);
+                const fullWeeks = Math.floor(total / 7);
+                let count = fullWeeks * 5;
+                let rem = total % 7;
+                let dow = new Date(a).getUTCDay();
+                for (let i = 0; i < rem; i++) {
+                    const d = (dow + i) % 7;
+                    if (d !== 0 && d !== 6) count++;
+                }
+                return count;
+            }
+
+            function renderDiff() {
+                const v1 = document.getElementById('d1').value, v2 = document.getElementById('d2').value;
+                const out = document.getElementById('diffOut');
+                if (!v1 || !v2) { out.textContent = '—'; return; }
+                const t1 = utc(v1), t2 = utc(v2);
+                const days = Math.round((t2 - t1) / DAY);
+                const abs = Math.abs(days);
+                const wd = businessDays(t1, t2);
+                const weeks = Math.floor(abs / 7), remDays = abs % 7;
+                out.innerHTML =
+                    `<div class="big">${abs.toLocaleString('id-ID')} hari</div>` +
+                    `<div class="meta" style="margin-top:6px">± ${days < 0 ? 'tanggal akhir lebih awal' : 'tanggal akhir lebih lambat'}` +
+                    ` · ${weeks} minggu ${remDays} hari · ${Math.round(abs / 30.4375)} bulan</div>` +
+                    `<div class="meta" style="margin-top:4px">Hari kerja (Sen–Jum): <b>${wd.toLocaleString('id-ID')}</b> · Akhir pekan: <b>${(abs - wd).toLocaleString('id-ID')}</b></div>`;
+            }
+
+            function renderAdd() {
+                const base = document.getElementById('base').value;
+                const out = document.getElementById('addOut');
+                if (!base) { out.textContent = '—'; return; }
+                const n = Number(document.getElementById('amount').value) || 0;
+                const unit = document.getElementById('unitSel').value;
+                let [y, m, d] = base.split('-').map(Number);
+                const dt = new Date(Date.UTC(y, m - 1, d));
+                if (unit === 'day') dt.setUTCDate(dt.getUTCDate() + n);
+                else if (unit === 'week') dt.setUTCDate(dt.getUTCDate() + n * 7);
+                else if (unit === 'month') dt.setUTCMonth(dt.getUTCMonth() + n);
+                else dt.setUTCFullYear(dt.getUTCFullYear() + n);
+                out.innerHTML = `<div class="big">${fmtLong(dt.getTime())}</div>` +
+                    `<div class="meta" style="margin-top:6px">${n >= 0 ? 'ditambah' : 'dikurangi'} ${Math.abs(n)} ${unit === 'day' ? 'hari' : unit === 'week' ? 'minggu' : unit === 'month' ? 'bulan' : 'tahun'} dari ${fmtLong(utc(base))}</div>`;
+            }
+
+            function renderAge() {
+                const v = document.getElementById('birth').value;
+                const out = document.getElementById('ageOut');
+                if (!v) { out.textContent = '—'; return; }
+                const t = utc(v);
+                const now = new Date();
+                const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+                if (t > today) { out.innerHTML = '<div class="big">Belum lahir</div>'; return; }
+
+                // Hitung usia kalender (tahun, bulan, hari).
+                let y = now.getFullYear() - Number(v.slice(0, 4));
+                let m = now.getMonth() + 1 - Number(v.slice(5, 7));
+                let d = now.getDate() - Number(v.slice(8, 10));
+                if (d < 0) { m--; d += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+                if (m < 0) { y--; m += 12; }
+
+                const totalDays = Math.round((today - t) / DAY);
+                out.innerHTML =
+                    `<div class="big">${y} tahun, ${m} bulan, ${d} hari</div>` +
+                    `<div class="meta" style="margin-top:6px">${totalDays.toLocaleString('id-ID')} hari · ${Math.floor(totalDays / 7).toLocaleString('id-ID')} minggu · lahir hari ${new Date(t).toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'UTC' })}</div>`;
+            }
+
+            function todayIso(offset = 0) { const d = new Date(Date.now() + offset); return d.toISOString().slice(0, 10); }
+
+            document.getElementById('d1').value = todayIso(0);
+            document.getElementById('d2').value = todayIso(30 * DAY);
+            document.getElementById('base').value = todayIso(0);
+            document.getElementById('birth').value = '2000-01-15';
+
+            ['d1', 'd2'].forEach((id) => document.getElementById(id).addEventListener('input', renderDiff));
+            ['base', 'amount', 'unitSel'].forEach((id) => document.getElementById(id).addEventListener('input', renderAdd));
+            ['base', 'amount'].forEach((id) => document.getElementById(id).addEventListener('change', renderAdd));
+            document.getElementById('unitSel').addEventListener('change', renderAdd);
+            document.getElementById('birth').addEventListener('input', renderAge);
+
+            renderDiff();
+            renderAdd();
+            renderAge();
+        })();
+    </script>
+</body>
+
+</html>

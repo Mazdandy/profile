@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konverter Angka Romawi — Lab</title>
+    <meta name="description" content="Ubah angka ke angka Romawi dan sebaliknya, lengkap dengan validasi serta tabel referensi simbol.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/roman.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .bigout { font-family: 'Poppins', sans-serif; font-size: 2.4rem; font-weight: 800; letter-spacing: 2px; word-break: break-all; }
+        .tbl { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; }
+        .tbl .c { border: 2px solid var(--soft); border-radius: 10px; padding: 8px 10px; text-align: center; }
+        .tbl .c b { font-family: 'Poppins', sans-serif; color: var(--coral); }
+        .tbl .c span { display: block; font-family: 'JetBrains Mono', monospace; color: var(--gray); font-size: .8rem; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Angka <span>Romawi</span></h1>
+        <p class="lead">Ubah angka Arab (1–3999) ke angka Romawi dan sebaliknya. Dua arah, otomatis.</p>
+
+        <div class="panel">
+            <div class="grid2">
+                <div>
+                    <label class="field" for="numIn">Angka (1–3999)</label>
+                    <input type="number" id="numIn" value="2024" min="1" max="3999" class="mono">
+                </div>
+                <div>
+                    <label class="field" for="romIn">Angka Romawi</label>
+                    <input type="text" id="romIn" value="MMXXIV" class="mono" spellcheck="false" autocomplete="off">
+                </div>
+            </div>
+            <p class="meta" id="msg" style="margin-top:10px"></p>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Hasil</h2>
+            <div class="bigout" id="bigout">MMXXIV</div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Simbol dasar</h2>
+            <div class="tbl" id="tbl"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const VALS = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+            const SYM = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+
+            function toRoman(n) {
+                let out = '';
+                for (const [v, s] of VALS) while (n >= v) { out += s; n -= v; }
+                return out;
+            }
+            function fromRoman(str) {
+                const s = str.trim().toUpperCase();
+                if (!s || /[^IVXLCDM]/.test(s)) return null;
+                let total = 0;
+                for (let i = 0; i < s.length; i++) {
+                    const cur = SYM[s[i]], next = SYM[s[i + 1]] || 0;
+                    total += cur < next ? -cur : cur;
+                }
+                // Validasi: harus bulak-balik persis (menolak bentuk tak kanonik seperti IIII).
+                if (total < 1 || total > 3999 || toRoman(total) !== s) return null;
+                return total;
+            }
+
+            function fromNum() {
+                const n = parseInt(el('numIn').value, 10);
+                if (!n || n < 1 || n > 3999) { el('msg').textContent = 'Masukkan angka 1–3999.'; el('msg').style.color = '#b23333'; return; }
+                const r = toRoman(n);
+                el('romIn').value = r;
+                el('bigout').textContent = r;
+                el('msg').textContent = n.toLocaleString('id-ID') + ' = ' + r;
+                el('msg').style.color = '#6b7280';
+            }
+
+            function fromRom() {
+                const v = fromRoman(el('romIn').value);
+                if (v === null) { el('msg').textContent = 'Angka Romawi tidak sah (atau di luar 1–3999).'; el('msg').style.color = '#b23333'; return; }
+                el('numIn').value = v;
+                el('bigout').textContent = toRoman(v);
+                el('msg').textContent = el('romIn').value.trim().toUpperCase() + ' = ' + v.toLocaleString('id-ID');
+                el('msg').style.color = '#6b7280';
+            }
+
+            el('numIn').addEventListener('input', fromNum);
+            el('romIn').addEventListener('input', fromRom);
+
+            const tbl = el('tbl');
+            [['I', 1], ['V', 5], ['X', 10], ['L', 50], ['C', 100], ['D', 500], ['M', 1000]].forEach(([s, v]) => {
+                const d = document.createElement('div');
+                d.className = 'c';
+                d.innerHTML = `<b>${s}</b><span>${v}</span>`;
+                tbl.appendChild(d);
+            });
+
+            fromNum();
+        })();
+    </script>
+</body>
+
+</html>

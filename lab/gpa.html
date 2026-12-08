@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Nilai / IPK — Lab</title>
+    <meta name="description" content="Hitung rata-rata nilai dan IPK berbobot kredit. Tambah mata kuliah, pilih nilai huruf, lihat hasilnya langsung.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/gpa.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        table.g { width: 100%; border-collapse: collapse; }
+        table.g th { text-align: left; color: var(--gray); font-size: .72rem; text-transform: uppercase; letter-spacing: .4px; padding: 6px 8px; }
+        table.g td { padding: 6px 8px; border-top: 1px solid var(--soft); }
+        table.g input, table.g select { width: 100%; }
+        table.g .rm { color: var(--coral); cursor: pointer; text-align: center; font-weight: 700; }
+        .big { font-family: 'Poppins', sans-serif; font-size: 2.6rem; font-weight: 800; color: var(--teal); }
+        .sumbox { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 10px; }
+        .sumbox .s .l { font-size: .76rem; text-transform: uppercase; color: var(--gray); font-weight: 700; }
+        .sumbox .s .v { font-family: 'JetBrains Mono', monospace; font-size: 1.2rem; font-weight: 600; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Kalkulator <span>IPK</span></h1>
+        <p class="lead">Skala 4.00. Tambah baris mata kuliah, pilih nilai huruf dan kredit, lihat IPK berbobot secara otomatis.</p>
+
+        <div class="panel">
+            <table class="g">
+                <thead><tr><th style="width:44%">Mata kuliah</th><th style="width:16%">Nilai</th><th style="width:16%">Kredit</th><th style="width:24%">Mutu</th><th></th></tr></thead>
+                <tbody id="rows"></tbody>
+            </table>
+            <div class="row" style="margin-top:14px">
+                <button class="primary" id="add">＋ Tambah baris</button>
+                <button id="sample">Isi contoh</button>
+                <button id="reset">Kosongkan</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Hasil</h2>
+            <div class="big" id="gpa">0.00</div>
+            <div class="sumbox">
+                <div class="s"><div class="l">Total kredit</div><div class="v" id="credits">0</div></div>
+                <div class="s"><div class="l">Total mutu</div><div class="v" id="points">0</div></div>
+                <div class="s"><div class="l">Jumlah mata kuliah</div><div class="v" id="count">0</div></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Skala nilai</h2>
+            <p class="meta" id="scale"></p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const GRADE = { 'A': 4, 'A-': 3.7, 'B+': 3.3, 'B': 3, 'B-': 2.7, 'C+': 2.3, 'C': 2, 'C-': 1.7, 'D': 1, 'E': 0 };
+
+            function gradeOptions(sel) {
+                return Object.keys(GRADE).map((g) => `<option ${g === sel ? 'selected' : ''}>${g}</option>`).join('');
+            }
+
+            function addRow(name = '', grade = 'A', credit = 3) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="text" class="mc" value="${name}" placeholder="Nama mata kuliah"></td>
+                    <td><select class="gr">${gradeOptions(grade)}</select></td>
+                    <td><input type="number" class="cr" value="${credit}" min="0" step="0.5"></td>
+                    <td class="pt mono"></td>
+                    <td class="rm" title="Hapus">✕</td>`;
+                el('rows').appendChild(tr);
+                tr.querySelectorAll('input,select').forEach((i) => i.addEventListener('input', calc));
+                tr.querySelector('.rm').addEventListener('click', () => { tr.remove(); calc(); });
+                calc();
+            }
+
+            function calc() {
+                let credits = 0, points = 0, count = 0;
+                el('rows').querySelectorAll('tr').forEach((tr) => {
+                    const g = tr.querySelector('.gr').value;
+                    const c = parseFloat(tr.querySelector('.cr').value) || 0;
+                    const p = GRADE[g] * c;
+                    tr.querySelector('.pt').textContent = p.toFixed(2);
+                    credits += c; points += p; count++;
+                });
+                el('credits').textContent = credits;
+                el('points').textContent = points.toFixed(2);
+                el('count').textContent = count;
+                el('gpa').textContent = credits ? (points / credits).toFixed(2) : '0.00';
+            }
+
+            el('add').addEventListener('click', () => addRow());
+            el('sample').addEventListener('click', () => {
+                el('rows').innerHTML = '';
+                addRow('Kalkulus', 'A-', 4); addRow('Pemrograman', 'A', 3); addRow('Fisika', 'B+', 3); addRow('Bahasa Inggris', 'B', 2);
+            });
+            el('reset').addEventListener('click', () => { el('rows').innerHTML = ''; addRow(); });
+
+            el('scale').textContent = Object.entries(GRADE).map(([g, v]) => `${g} = ${v}`).join(' · ');
+
+            addRow();
+        })();
+    </script>
+</body>
+
+</html>

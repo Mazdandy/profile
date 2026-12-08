@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konverter Gaya Huruf — Lab</title>
+    <meta name="description" content="Ubah teks ke berbagai gaya penulisan: huruf besar, Title Case, camelCase, snake_case, kebab-case, dan lainnya.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/textcase.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .cases { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .outwrap { position: relative; }
+        .outwrap textarea { min-height: 170px; }
+        .io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        @media (max-width: 640px) { .io-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Gaya <span>Huruf</span></h1>
+        <p class="lead">Ubah kapitalisasi teks dengan satu klik — dari judul yang rapi sampai nama variabel
+            pemrograman.</p>
+
+        <div class="panel">
+            <div class="cases" id="cases"></div>
+            <div class="io-grid">
+                <div>
+                    <label class="field" for="input">Teks asli</label>
+                    <textarea id="input" placeholder="Ketik teks di sini…">contoh teks untuk diubah gayanya</textarea>
+                </div>
+                <div class="outwrap">
+                    <label class="field" for="output">Hasil</label>
+                    <textarea id="output" readonly></textarea>
+                </div>
+            </div>
+            <div class="row" style="margin-top:12px">
+                <button id="copy" class="primary">Salin hasil</button>
+                <button id="useAsInput">Pakai hasil sebagai masukan</button>
+                <span class="meta" id="modeLabel"></span>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const input = document.getElementById('input');
+            const output = document.getElementById('output');
+            const casesEl = document.getElementById('cases');
+            const modeLabel = document.getElementById('modeLabel');
+            const toastEl = document.getElementById('toast');
+            let toastTimer = null;
+            function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500); }
+
+            const cap = (w) => w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w;
+
+            // Pecah menjadi kata, mengenali batas camelCase dan pemisah umum.
+            function words(s) {
+                return s
+                    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+                    .replace(/[_\-]+/g, ' ')
+                    .split(/[^A-Za-z0-9]+/)
+                    .filter(Boolean);
+            }
+
+            const CASES = {
+                'UPPER': (s) => s.toUpperCase(),
+                'lower': (s) => s.toLowerCase(),
+                'Title Case': (s) => s.split('\n').map((ln) => ln.replace(/\S+/g, cap)).join('\n'),
+                'Sentence case': (s) => s.toLowerCase().replace(/(^\s*\w|[.!?…]\s+\w)/g, (m) => m.toUpperCase()),
+                'camelCase': (s) => words(s).map((w, i) => i === 0 ? w.toLowerCase() : cap(w)).join(''),
+                'PascalCase': (s) => words(s).map(cap).join(''),
+                'snake_case': (s) => words(s).map((w) => w.toLowerCase()).join('_'),
+                'kebab-case': (s) => words(s).map((w) => w.toLowerCase()).join('-'),
+                'CONSTANT_CASE': (s) => words(s).map((w) => w.toUpperCase()).join('_'),
+                'aLtErNaTiNg': (s) => {
+                    let up = false;
+                    return s.replace(/[a-zA-Z]/g, (c) => { up = !up; return up ? c.toUpperCase() : c.toLowerCase(); });
+                },
+                'Balik KApuS': (s) => s.replace(/[a-zA-Z]/g, (c) => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()),
+                'Rata 20 kolom': (s) => s.split('\n').map((ln) => ln.length > 20 ? ln.replace(/(.{20})\s?/g, '$1\n').trim() : ln).join('\n'),
+            };
+
+            let current = 'Title Case';
+
+            casesEl.innerHTML = Object.keys(CASES).map((k) => `<button class="pill${k === current ? ' active' : ''}" data-k="${k}">${k}</button>`).join('');
+
+            function apply(key) {
+                const k = key || current;
+                current = k;
+                output.value = CASES[k](input.value);
+                modeLabel.textContent = 'Gaya: ' + k;
+                Array.from(casesEl.children).forEach((c) => c.classList.toggle('active', c.dataset.k === k));
+            }
+
+            casesEl.addEventListener('click', (e) => { const b = e.target.closest('.pill'); if (b) apply(b.dataset.k); });
+            input.addEventListener('input', () => apply());
+            document.getElementById('useAsInput').addEventListener('click', () => { input.value = output.value; apply(); });
+            document.getElementById('copy').addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(output.value); toast('Tersalin'); } catch (e) { toast('Tak bisa menyalin'); }
+            });
+
+            apply();
+        })();
+    </script>
+</body>
+
+</html>

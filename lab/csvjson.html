@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konverter CSV ↔ JSON — Lab</title>
+    <meta name="description" content="Ubah data CSV menjadi JSON dan sebaliknya di peramban, dengan pilihan pemisah kolom dan penanganan tanda kutip.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/csvjson.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .io { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+        .io textarea { min-height: 260px; }
+        @media (max-width: 720px) { .io { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Konverter <span>CSV ↔ JSON</span></h1>
+        <p class="lead">Data tabel ke JSON dan sebaliknya. Baris pertama CSV dipakai sebagai nama kolom.</p>
+
+        <div class="panel">
+            <div class="row">
+                <button class="primary" id="csv2json">CSV → JSON</button>
+                <button id="json2csv">JSON → CSV</button>
+                <button id="swap">↕️ Tukar</button>
+                <button id="copyOut">Salin hasil</button>
+                <div class="row" style="margin-left:auto; gap:8px">
+                    <label class="field" style="margin:0" for="delim">Pemisah</label>
+                    <select id="delim" style="width:auto">
+                        <option value=",">Koma ( , )</option>
+                        <option value=";">Titik koma ( ; )</option>
+                        <option value="\t">Tab</option>
+                        <option value="|">Pipa ( | )</option>
+                    </select>
+                </div>
+            </div>
+            <p class="meta" id="status" style="margin-top:12px"></p>
+            <div class="io">
+                <div><label class="field" for="input">Masukan</label><textarea id="input" spellcheck="false"></textarea></div>
+                <div><label class="field" for="out">Hasil</label><textarea id="out" readonly></textarea></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+
+            // Parser CSV: dukung tanda kutip ganda dan pemisah di dalamnya.
+            function parseCsv(text, delim) {
+                const rows = [];
+                let row = [], field = '', inQuotes = false;
+                for (let i = 0; i < text.length; i++) {
+                    const c = text[i];
+                    if (inQuotes) {
+                        if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+                        else if (c === '"') inQuotes = false;
+                        else field += c;
+                    } else {
+                        if (c === '"') inQuotes = true;
+                        else if (c === delim) { row.push(field); field = ''; }
+                        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+                        else if (c === '\r') { /* abaikan */ }
+                        else field += c;
+                    }
+                }
+                if (field.length || row.length) { row.push(field); rows.push(row); }
+                return rows.filter((r) => !(r.length === 1 && r[0] === ''));
+            }
+
+            function csvToJson(text, delim) {
+                const rows = parseCsv(text, delim);
+                if (rows.length < 2) throw new Error('Butuh minimal satu baris judul dan satu baris data.');
+                const headers = rows[0].map((h) => h.trim());
+                return JSON.stringify(rows.slice(1).map((r) => {
+                    const o = {};
+                    headers.forEach((h, i) => { o[h] = r[i] !== undefined ? r[i] : ''; });
+                    return o;
+                }), null, 2);
+            }
+
+            function jsonToCsv(text, delim) {
+                const data = JSON.parse(text);
+                if (!Array.isArray(data)) throw new Error('JSON harus berupa array objek.');
+                const headers = [...new Set(data.flatMap((o) => Object.keys(o)))];
+                const esc = (v) => {
+                    const s = v === null || v === undefined ? '' : String(v);
+                    return /["\n\r]/.test(s) || s.includes(delim) ? '"' + s.replace(/"/g, '""') + '"' : s;
+                };
+                const lines = [headers.map(esc).join(delim)];
+                data.forEach((o) => lines.push(headers.map((h) => esc(o[h])).join(delim)));
+                return lines.join('\n');
+            }
+
+            const status = (msg, bad) => { el('status').textContent = msg; el('status').style.color = bad ? '#b23333' : '#0a7a4a'; };
+            const delimOf = () => el('delim').value === '\\t' ? '\t' : el('delim').value;
+
+            el('csv2json').addEventListener('click', () => {
+                try { el('out').value = csvToJson(el('input').value, delimOf()); status('Berhasil diubah ke JSON.'); }
+                catch (e) { status(e.message, true); }
+            });
+            el('json2csv').addEventListener('click', () => {
+                try { el('out').value = jsonToCsv(el('input').value, delimOf()); status('Berhasil diubah ke CSV.'); }
+                catch (e) { status(e.message, true); }
+            });
+            el('swap').addEventListener('click', () => { const t = el('input').value; el('input').value = el('out').value; el('out').value = t; });
+            el('copyOut').addEventListener('click', () => { navigator.clipboard.writeText(el('out').value); status('Hasil disalin.'); });
+
+            el('input').value = 'nama,usia,kota\nAna,29,Bandung\nBudi,34,"Jakarta, Selatan"\nCitra,41,Surabaya';
+            el('csv2json').click();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator BMI &amp; Kalori — Lab</title>
+    <meta name="description" content="Hitung indeks massa tubuh (BMI), kebutuhan kalori harian (BMR & TDEE), dan berat badan ideal berdasarkan tinggi dan aktivitas.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/bmi.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .gauge { margin-top: 8px; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #4dabf7 0%, #51cf66 22%, #fcc419 55%, #ff8787 78%, #e03131 100%); position: relative; }
+        .gauge .pin { position: absolute; top: -6px; width: 4px; height: 26px; border-radius: 3px; background: var(--dark); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); transform: translateX(-50%); transition: left .2s; }
+        .gauge-lbl { display: flex; justify-content: space-between; font-size: .7rem; color: var(--gray); margin-top: 5px; }
+        .big-bmi { font-family: 'Poppins', sans-serif; font-size: 2.6rem; font-weight: 800; line-height: 1; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>BMI &amp; <span>Kalori</span></h1>
+        <p class="lead">Hitung indeks massa tubuh, kebutuhan kalori harian, dan berat badan ideal. Hasil perkiraan, bukan nasihat medis.</p>
+
+        <div class="panel">
+            <div class="grid2">
+                <div>
+                    <label class="field" for="height">Tinggi (cm)</label>
+                    <input type="number" id="height" value="170" min="50" max="260">
+                </div>
+                <div>
+                    <label class="field" for="weight">Berat (kg)</label>
+                    <input type="number" id="weight" value="65" min="10" max="400" step="0.1">
+                </div>
+                <div>
+                    <label class="field" for="age">Usia (tahun)</label>
+                    <input type="number" id="age" value="28" min="1" max="120">
+                </div>
+                <div>
+                    <label class="field" for="sex">Jenis kelamin</label>
+                    <select id="sex">
+                        <option value="m">Pria</option>
+                        <option value="f">Wanita</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top:16px">
+                <label class="field" for="act">Tingkat aktivitas</label>
+                <select id="act">
+                    <option value="1.2">Jarang olahraga (duduk)</option>
+                    <option value="1.375">Ringan (1–3 hari/minggu)</option>
+                    <option value="1.55" selected>Sedang (3–5 hari/minggu)</option>
+                    <option value="1.725">Berat (6–7 hari/minggu)</option>
+                    <option value="1.9">Sangat berat (atlet / kerja fisik)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Indeks Massa Tubuh</h2>
+            <div class="row" style="align-items:flex-end; gap:20px">
+                <div class="big-bmi" id="bmiVal">—</div>
+                <div><span class="chip teal" id="bmiCat">—</span></div>
+            </div>
+            <div class="gauge"><div class="pin" id="pin" style="left:0"></div></div>
+            <div class="gauge-lbl"><span>Kurus</span><span>Normal</span><span>Berlebih</span><span>Obesitas</span></div>
+            <p class="meta" style="margin-top:12px" id="bmiNote"></p>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Kalori harian</h2>
+            <div class="grid3">
+                <div class="stat"><div class="k">BMR (istirahat)</div><div class="v" id="sBmr">—</div></div>
+                <div class="stat"><div class="k">TDEE (aktivitas)</div><div class="v" id="sTdee">—</div></div>
+                <div class="stat"><div class="k">Berat ideal</div><div class="v" id="sIdeal">—</div></div>
+            </div>
+            <p class="meta" style="margin-top:12px">Untuk turun berat ~0,5 kg/minggu, kurangi sekitar 500 kkal/hari dari TDEE. Untuk naik, tambahkan sekitar 300–500 kkal/hari.</p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            // Ambang batas BMI (standar WHO untuk dewasa).
+            const CATS = [
+                { max: 18.5, label: 'Kurus', cls: 'warn' },
+                { max: 25, label: 'Normal', cls: 'ok' },
+                { max: 30, label: 'Berlebih', cls: 'warn' },
+                { max: Infinity, label: 'Obesitas', cls: 'bad' }
+            ];
+
+            function compute() {
+                const h = Number(document.getElementById('height').value) || 0;
+                const w = Number(document.getElementById('weight').value) || 0;
+                const age = Number(document.getElementById('age').value) || 0;
+                const sex = document.getElementById('sex').value;
+                const act = Number(document.getElementById('act').value) || 1.2;
+
+                const m = h / 100;
+                const bmi = m > 0 ? w / (m * m) : 0;
+
+                const cat = CATS.find((c) => bmi < c.max);
+                document.getElementById('bmiVal').textContent = bmi > 0 ? bmi.toFixed(1) : '—';
+                const chip = document.getElementById('bmiCat');
+                chip.textContent = bmi > 0 ? cat.label : '—';
+                chip.className = 'chip ' + cat.cls;
+
+                // Posisi penanda pada skala 15–40.
+                const pin = document.getElementById('pin');
+                const pct = Math.max(0, Math.min(1, (bmi - 15) / (40 - 15)));
+                pin.style.left = (pct * 100) + '%';
+
+                document.getElementById('bmiNote').textContent = bmi > 0
+                    ? `Berat Anda ${bmi < 18.5 ? 'di bawah' : bmi < 25 ? 'berada dalam rentang ideal' : 'di atas rentang ideal'} untuk tinggi ${h} cm.`
+                    : 'Masukkan tinggi dan berat untuk melihat hasil.';
+
+                // BMR — rumus Mifflin-St Jeor.
+                let bmr = 0;
+                if (h > 0 && w > 0 && age > 0) {
+                    bmr = 10 * w + 6.25 * h - 5 * age + (sex === 'm' ? 5 : -161);
+                }
+                const tdee = bmr * act;
+
+                // Berat badan ideal — rumus Devine (2000).
+                let ideal = 0;
+                if (h > 0) {
+                    const inchesOver5ft = Math.max(0, h / 2.54 - 60);
+                    ideal = (sex === 'm' ? 50 : 45.5) + 2.3 * inchesOver5ft;
+                }
+
+                const kkal = (n) => n > 0 ? Math.round(n).toLocaleString('id-ID') + ' kkal' : '—';
+                document.getElementById('sBmr').textContent = kkal(bmr);
+                document.getElementById('sTdee').textContent = kkal(tdee);
+                document.getElementById('sIdeal').textContent = ideal > 0 ? ideal.toFixed(1) + ' kg' : '—';
+            }
+
+            ['height', 'weight', 'age'].forEach((id) => document.getElementById(id).addEventListener('input', compute));
+            ['sex', 'act'].forEach((id) => document.getElementById(id).addEventListener('change', compute));
+            compute();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hidup dalam Angka — Lab</title>
+    <meta name="description" content="Lihat hidup Anda dalam angka: detak jantung, napas, jarak mengelilingi Matahari, dan lainnya.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/life.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --coral: #ff6b6b; --teal: #4ecdc4; --dark: #292f36; --gray: #6b7280; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: var(--dark); background: #f7f9fb; line-height: 1.6; min-height: 100vh; }
+        a { color: inherit; text-decoration: none; }
+        .topbar { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; max-width: 940px; margin: 0 auto; }
+        .logo { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.1rem; }
+        .topbar a.back { font-size: .9rem; color: var(--gray); font-weight: 500; }
+        .topbar a.back:hover { color: var(--coral); }
+        .wrap { max-width: 940px; margin: 0 auto; padding: 8px 24px 80px; }
+        h1 { font-family: 'Poppins', sans-serif; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.12; }
+        h1 span { color: var(--coral); }
+        .lead { color: var(--gray); margin-top: 10px; max-width: 600px; }
+        .panel { background: #fff; border-radius: 20px; padding: 24px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 18px 40px rgba(41, 47, 54, .07); margin-top: 26px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; align-items: end; }
+        label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: 6px; color: var(--dark); }
+        input { width: 100%; padding: 12px 14px; font: inherit; border: 2px solid #e6eaee; border-radius: 12px; background: #fbfcfd; transition: border-color .15s; }
+        input:focus { outline: none; border-color: var(--teal); }
+        button { font: inherit; font-weight: 600; cursor: pointer; border: none; border-radius: 12px; padding: 12px 22px; background: var(--coral); color: #fff; transition: transform .12s, box-shadow .12s; }
+        button:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(255, 107, 107, .35); }
+        .hint { font-size: .8rem; color: var(--gray); margin-top: 10px; }
+        #result { display: none; }
+        .age-banner { margin-top: 26px; background: linear-gradient(120deg, #292f36, #3a444f); color: #fff; border-radius: 20px; padding: 28px; }
+        .age-banner .n { font-family: 'Poppins', sans-serif; font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800; }
+        .age-banner .sub { color: rgba(255, 255, 255, .7); font-size: .9rem; margin-top: 4px; }
+        .bar { height: 10px; border-radius: 20px; background: rgba(255, 255, 255, .15); margin-top: 18px; overflow: hidden; }
+        .bar > i { display: block; height: 100%; width: 0; border-radius: 20px; background: linear-gradient(90deg, var(--coral), #ffb199); transition: width .8s ease; }
+        .bar-label { display: flex; justify-content: space-between; font-size: .78rem; color: rgba(255, 255, 255, .75); margin-top: 6px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 22px; }
+        .stat { background: #fff; border-radius: 18px; padding: 20px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 14px 30px rgba(41, 47, 54, .06); }
+        .stat .icon { font-size: 1.6rem; }
+        .stat .val { font-family: 'Poppins', sans-serif; font-size: 1.5rem; font-weight: 800; margin-top: 8px; letter-spacing: -.5px; }
+        .stat .lbl { font-size: .8rem; color: var(--gray); margin-top: 2px; }
+        .error { color: #d64545; font-weight: 600; margin-top: 16px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Hidup dalam <span>Angka</span></h1>
+        <p class="lead">Masukkan tanggal lahir Anda. Angka-angka di bawah diperkirakan dari rata-rata
+            manusia dan terus bertambah tiap detik — selama halaman ini terbuka.</p>
+
+        <div class="panel">
+            <div class="form-grid">
+                <div>
+                    <label for="birth">Tanggal lahir</label>
+                    <input type="date" id="birth">
+                </div>
+                <div>
+                    <label for="name">Nama (opsional)</label>
+                    <input type="text" id="name" placeholder="Nama Anda" maxlength="30">
+                </div>
+                <div>
+                    <label for="life">Perkiraan usia (tahun)</label>
+                    <input type="number" id="life" value="85" min="1" max="130">
+                </div>
+            </div>
+            <p class="hint">Tanggal lahir disimpan hanya di peramban Anda (localStorage), tidak dikirim ke mana pun.</p>
+            <div id="error" class="error"></div>
+        </div>
+
+        <div id="result">
+            <div class="age-banner">
+                <div class="n" id="ageText">—</div>
+                <div class="sub" id="ageSub">—</div>
+                <div class="bar"><i id="barFill"></i></div>
+                <div class="bar-label"><span id="barLeft">—</span><span id="barRight">—</span></div>
+            </div>
+
+            <div class="stats" id="stats"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const els = {
+                birth: document.getElementById('birth'),
+                name: document.getElementById('name'),
+                life: document.getElementById('life'),
+                error: document.getElementById('error'),
+                result: document.getElementById('result'),
+                ageText: document.getElementById('ageText'),
+                ageSub: document.getElementById('ageSub'),
+                barFill: document.getElementById('barFill'),
+                barLeft: document.getElementById('barLeft'),
+                barRight: document.getElementById('barRight'),
+                stats: document.getElementById('stats'),
+            };
+
+            const nf = (n) => Math.floor(n).toLocaleString('id-ID');
+            const nf1 = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+
+            // Definisi "stat" yang selalu diperbarui.
+            const stats = [
+                { icon: '📅', key: 'days', lbl: 'Hari dijalani', fmt: (s, d) => nf(d) },
+                { icon: '⏱️', key: 'seconds', lbl: 'Detik berlalu', fmt: (s) => nf(s) },
+                { icon: '🫀', key: 'heart', lbl: 'Detak jantung (±72/mnt)', fmt: (s) => nf(s / 60 * 72) },
+                { icon: '🌬️', key: 'breath', lbl: 'Napas (±16/mnt)', fmt: (s) => nf(s / 60 * 16) },
+                { icon: '👁️', key: 'blink', lbl: 'Kedipan mata (±15/mnt)', fmt: (s) => nf(s / 60 * 15) },
+                { icon: '😴', key: 'sleep', lbl: 'Jam tidur (±8 jam/hari)', fmt: (s, d) => nf(d * 8) },
+                { icon: '🌍', key: 'orbit', lbl: 'Keliling Matahari (juta km)', fmt: (s) => nf1(s * 29.78 / 1e6) },
+                { icon: '🌕', key: 'moon', lbl: 'Bulan purnama terlewati', fmt: (s, d) => nf(d / 29.530588) },
+                { icon: '❤️', key: 'beatsLeft', lbl: 'Detak jantung (perkiraan sisa)', fmt: (s, d, rem) => nf(Math.max(0, rem * 86400 / 60 * 72)) },
+            ];
+
+            function ageParts(birth, now) {
+                let y = now.getFullYear() - birth.getFullYear();
+                let m = now.getMonth() - birth.getMonth();
+                let d = now.getDate() - birth.getDate();
+                if (d < 0) { m--; d += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+                if (m < 0) { y--; m += 12; }
+                return { y, m, d };
+            }
+
+            function buildStats() {
+                els.stats.innerHTML = stats.map((s) =>
+                    `<div class="stat"><div class="icon">${s.icon}</div>
+                     <div class="val" data-key="${s.key}">—</div>
+                     <div class="lbl">${s.lbl}</div></div>`
+                ).join('');
+            }
+
+            function tick() {
+                const val = els.birth.value;
+                if (!val) return;
+
+                const birth = new Date(val + 'T00:00:00');
+                const now = new Date();
+
+                if (isNaN(birth.getTime()) || birth > now) {
+                    els.error.textContent = 'Tanggal lahir tidak valid (atau di masa depan).';
+                    els.result.style.display = 'none';
+                    return;
+                }
+                els.error.textContent = '';
+
+                const lifeYears = Math.min(130, Math.max(1, parseFloat(els.life.value) || 85));
+                const age = ageParts(birth, now);
+                const seconds = (now - birth) / 1000;
+                const days = seconds / 86400;
+                const totalLifeDays = lifeYears * 365.2425;
+                const remainDays = Math.max(0, totalLifeDays - days);
+                const pct = Math.min(100, days / totalLifeDays * 100);
+
+                const who = (els.name.value || '').trim();
+
+                els.ageText.textContent = `${who ? who + ', ' : ''}usia ${age.y} tahun ${age.m} bulan ${age.d} hari`;
+                els.ageSub.textContent = `Setara ${nf(days)} hari sejak ${birth.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+                els.barFill.style.width = pct.toFixed(2) + '%';
+                els.barLeft.textContent = `${pct.toFixed(1)}% dari perkiraan ${lifeYears} tahun`;
+                els.barRight.textContent = `≈ ${nf(remainDays)} hari lagi · ${nf(remainDays / 7)} akhir pekan`;
+
+                els.stats.querySelectorAll('[data-key]').forEach((node) => {
+                    const def = stats.find((s) => s.key === node.dataset.key);
+                    if (def) node.textContent = def.fmt(seconds, days, remainDays);
+                });
+
+                els.result.style.display = 'block';
+            }
+
+            buildStats();
+
+            // Muat preferensi tersimpan.
+            try {
+                els.birth.value = localStorage.getItem('lab.life.birth') || '';
+                els.name.value = localStorage.getItem('lab.life.name') || '';
+                els.life.value = localStorage.getItem('lab.life.life') || '85';
+            } catch (e) { /* localStorage bisa diblokir */ }
+
+            function save() {
+                try {
+                    localStorage.setItem('lab.life.birth', els.birth.value);
+                    localStorage.setItem('lab.life.name', els.name.value);
+                    localStorage.setItem('lab.life.life', els.life.value);
+                } catch (e) { /* abaikan */ }
+            }
+
+            els.birth.addEventListener('input', () => { save(); tick(); });
+            els.name.addEventListener('input', () => { save(); tick(); });
+            els.life.addEventListener('input', () => { save(); tick(); });
+
+            tick();
+            setInterval(tick, 1000);
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Nada — Lab</title>
+    <meta name="description" content="Buat nada sinus, kotak, segitiga, atau gigi gergaji pada frekuensi tertentu, lengkap dengan preset nada musik dan kontrol volume.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/tone.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .bigfreq { font-family: 'Poppins', sans-serif; font-size: 2.6rem; font-weight: 800; }
+        .bigfreq small { font-size: 1.1rem; color: var(--gray); }
+        .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 8px; }
+        .notes button.playing { background: var(--coral); color: #fff; }
+        .row label { font-size: .84rem; color: var(--gray); font-weight: 600; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Generator <span>Nada</span></h1>
+        <p class="lead">Hasilkan nada pada frekuensi apa pun. Cocok untuk uji speaker, penyetelan, atau sekadar bermain dengan bunyi.</p>
+
+        <div class="panel">
+            <div class="bigfreq" id="freqLabel">440 <small>Hz</small> <span class="meta" id="noteName"></span></div>
+            <div class="row" style="margin-top:10px"><input type="range" id="freq" min="20" max="2000" value="440" step="1" style="flex:1"></div>
+            <label class="field">Frekuensi presisi (Hz)</label>
+            <input type="number" id="freqNum" value="440" min="20" max="20000" class="mono" style="width:160px">
+
+            <div class="grid2" style="margin-top:16px">
+                <div>
+                    <label class="field" for="wave">Bentuk gelombang</label>
+                    <select id="wave">
+                        <option value="sine">Sinus</option>
+                        <option value="square">Kotak</option>
+                        <option value="triangle">Segitiga</option>
+                        <option value="sawtooth">Gigi gergaji</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field" for="vol">Volume: <span id="volv">30%</span></label>
+                    <input type="range" id="vol" min="0" max="100" value="30" style="width:100%">
+                </div>
+            </div>
+
+            <div class="row" style="margin-top:16px">
+                <button class="primary" id="toggle">▶️ Mainkan</button>
+                <button id="stop">⏹️ Hentikan</button>
+            </div>
+            <p class="note" id="unsupported" style="display:none; margin-top:14px">Peramban ini tidak mendukung Web Audio API.</p>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Preset nada</h2>
+            <div class="notes" id="notes"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            let ctx = null, osc = null, gain = null, playing = false;
+
+            const NOTES = [['C4', 261.63], ['D4', 293.66], ['E4', 329.63], ['F4', 349.23], ['G4', 392.00], ['A4', 440.00], ['B4', 493.88],
+                ['C5', 523.25], ['D5', 587.33], ['E5', 659.25], ['G5', 783.99], ['A5', 880.00]];
+
+            function freqToNote(f) {
+                const semis = Math.round(12 * Math.log2(f / 440));
+                const names = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
+                const idx = ((semis % 12) + 12) % 12 + 9;
+                const name = names[idx % 12];
+                const oct = 4 + Math.floor((semis + 9) / 12);
+                const cents = 1200 * Math.log2(f / (440 * Math.pow(2, semis / 12)));
+                return name + oct + (Math.abs(cents) > 5 ? ` (${cents > 0 ? '+' : ''}${cents.toFixed(0)} sen)` : '');
+            }
+
+            function ensure() {
+                if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+                if (ctx.state === 'suspended') ctx.resume();
+                if (!gain) { gain = ctx.createGain(); gain.gain.value = el('vol').value / 100; gain.connect(ctx.destination); }
+            }
+
+            function start() {
+                if (!window.AudioContext && !window.webkitAudioContext) return;
+                ensure();
+                stopOsc();
+                osc = ctx.createOscillator();
+                osc.type = el('wave').value;
+                osc.frequency.value = +el('freqNum').value;
+                osc.connect(gain);
+                osc.start();
+                playing = true;
+                el('toggle').textContent = '⏸️ Jedakan';
+                el('toggle').classList.add('primary');
+            }
+            function stopOsc() { if (osc) { try { osc.stop(); } catch (e) { } osc.disconnect(); osc = null; } playing = false; el('toggle').textContent = '▶️ Mainkan'; }
+            function stopAll() { stopOsc(); }
+
+            function syncUI() {
+                const f = +el('freqNum').value;
+                el('freq').value = Math.min(2000, Math.max(20, f));
+                el('freqLabel').innerHTML = Math.round(f) + ' <small>Hz</small>';
+                el('noteName').textContent = f >= 20 ? '≈ ' + freqToNote(f) : '';
+                if (osc) osc.frequency.value = f;
+            }
+
+            el('freq').addEventListener('input', () => { el('freqNum').value = el('freq').value; syncUI(); });
+            el('freqNum').addEventListener('input', syncUI);
+            el('wave').addEventListener('change', () => { if (osc) osc.type = el('wave').value; });
+            el('vol').addEventListener('input', () => { el('volv').textContent = el('vol').value + '%'; if (gain) gain.gain.value = el('vol').value / 100; });
+            el('toggle').addEventListener('click', () => playing ? stopOsc() : start());
+            el('stop').addEventListener('click', stopAll);
+            window.addEventListener('beforeunload', stopAll);
+
+            const notesEl = el('notes');
+            NOTES.forEach(([n, f]) => {
+                const b = document.createElement('button');
+                b.textContent = n;
+                b.addEventListener('click', () => {
+                    el('freqNum').value = f; syncUI();
+                    document.querySelectorAll('.notes button').forEach((x) => x.classList.toggle('playing', x === b));
+                    start();
+                });
+                notesEl.appendChild(b);
+            });
+
+            if (!window.AudioContext && !window.webkitAudioContext) {
+                el('unsupported').style.display = '';
+                el('toggle').disabled = true; el('stop').disabled = true;
+            }
+            syncUI();
+        })();
+    </script>
+</body>
+
+</html>

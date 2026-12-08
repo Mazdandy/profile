@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pemilih Emoji — Lab</title>
+    <meta name="description" content="Cari dan salin emoji dengan cepat dari daftar berkategori, lengkap dengan fitur emoji yang sering dipakai.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/emoji.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: 10px; }
+        .grid button { font-size: 1.5rem; padding: 8px 0; line-height: 1; background: #fbfcfd; border: 2px solid var(--soft); }
+        .grid button:hover { border-color: var(--teal); transform: translateY(-2px); }
+        .cats { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+        .copybar { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+        .copybar .big { font-size: 2rem; }
+        h2.tight { margin-top: 4px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Pemilih <span>Emoji</span></h1>
+        <p class="lead">Cari emoji berdasarkan nama, lalu klik untuk menyalin. Riwayat emoji yang dipakai tersimpan di perangkat.</p>
+
+        <div class="panel">
+            <input type="text" id="search" placeholder="Cari emoji… (mis. senyum, hati, bintang)" autocomplete="off">
+            <div class="cats" id="cats"></div>
+            <div class="copybar">
+                <span class="big" id="last">🙂</span>
+                <div>
+                    <div class="meta" id="lastName">Emoji terakhir</div>
+                    <button id="copyLast">Salin</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" id="recentWrap" style="display:none">
+            <h2 class="tight">Sering dipakai</h2>
+            <div class="grid" id="recent"></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight" id="listTitle">Semua emoji</h2>
+            <div class="grid" id="grid"></div>
+            <p class="meta" id="empty" style="display:none; margin-top:12px">Tidak ada emoji yang cocok.</p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            // [emoji, nama, kategori]
+            const DATA = [
+                ['😀', 'senyum gembira wajah'], ['😃', 'senyum mata besar'], ['😄', 'senyum bahagia'], ['😁', 'nyengir'], ['😆', 'tertawa'], ['😅', 'senyum keringat'], ['🤣', 'tertawa terguling'], ['😂', 'tertawa menangis'], ['🙂', 'senyum'], ['🙃', 'senyum terbalik'], ['😉', 'kedip'], ['😊', 'senyum malu'], ['😇', 'malaikat'], ['🥰', 'sayang'], ['😍', 'mata hati'], ['🤩', 'mata bintang'], ['😘', 'cium'], ['😗', 'cium kecil'], ['😋', 'lezat'], ['😜', 'keluar lidah'], ['🤪', 'gila'], ['🤗', 'peluk'], ['🤔', 'berpikir'], ['🤨', 'curiga'], ['😐', 'netral'], ['😑', 'datar'], ['😶', 'tanpa mulut'], ['😏', 'menyeringai'], ['😒', 'sebel'], ['🙄', 'memutar mata'], ['😬', 'menyeringai gugup'], ['😴', 'tidur'], ['🤤', 'ngiler'], ['😪', 'mengantuk'], ['😵', 'pusing'], ['🤯', 'meledak kepala'], ['🥳', 'pesta'], ['😎', 'keren kacamata'], ['🤓', 'kutu buku'], ['🧐', 'monokel'], ['😕', 'bingung'], ['😟', 'khawatir'], ['😢', 'menangis'], ['😭', 'menangis keras'], ['😤', 'kesal'], ['😠', 'marah'], ['🤬', 'sumpah serapah'], ['😱', 'takut'], ['😨', 'cemas'], ['😰', 'gugup keringat'], ['🥵', 'kepanasan'], ['🥶', 'kedinginan'], ['😷', 'masker sakit'], ['🤒', 'demam'], ['🤕', 'luka'], ['🤢', 'mual'], ['🤮', 'muntah'], ['🥴', 'mabuk'], ['😇', 'suci'],
+                ['❤️', 'hati merah'], ['🧡', 'hati oranye'], ['💛', 'hati kuning'], ['💚', 'hati hijau'], ['💙', 'hati biru'], ['💜', 'hati ungu'], ['🖤', 'hati hitam'], ['🤍', 'hati putih'], ['💔', 'hati patah'], ['💕', 'dua hati'], ['💖', 'hati berkilau'], ['💘', 'hati panah'], ['💝', 'hati kado'],
+                ['👍', 'jempol suka'], ['👎', 'jempol tidak suka'], ['👌', 'oke'], ['✌️', 'damai'], ['🤞', 'semoga'], ['🤙', 'telpon aku'], ['👋', 'lambaian'], ['🙌', 'angkat tangan'], ['👏', 'tepuk tangan'], ['🙏', 'terima kasih doa'], ['💪', 'otot kuat'], ['✍️', 'menulis'], ['👀', 'mata melihat'], ['🧠', 'otak'], ['🫶', 'hati di tangan'],
+                ['🔥', 'api keren'], ['⭐', 'bintang'], ['🌟', 'bintang bersinar'], ['✨', 'kilau'], ['⚡', 'petir'], ['💥', 'ledakan'], ['💫', 'berputar'], ['💯', 'seratus'], ['🎉', 'pesta confetti'], ['🎊', 'confetti'], ['🎈', 'balon'], ['🎁', 'kado'], ['🏆', 'piala juara'], ['🥇', 'medali emas'], ['💎', 'berlian'],
+                ['✅', 'centang benar'], ['❌', 'silang salah'], ['⚠️', 'peringatan'], ['❗', 'seru'], ['❓', 'tanya'], ['💡', 'ide lampu'], ['🔔', 'lonceng'], ['🔒', 'gembok terkunci'], ['🔑', 'kunci'], ['📌', 'pin'], ['📎', 'klip kertas'], ['🔗', 'tautan'],
+                ['❤', 'hati'], ['☀️', 'matahari'], ['🌙', 'bulan'], ['🌈', 'pelangi'], ['☁️', 'awan'], ['🌧️', 'hujan'], ['⛈️', 'badai'], ['❄️', 'salju'], ['🔥', 'api'], ['🌊', 'ombak'], ['🌸', 'bunga sakura'], ['🌹', 'mawar'], ['🌻', 'bunga matahari'], ['🍀', 'semanggi'], ['🌳', 'pohon'],
+                ['🍎', 'apel'], ['🍌', 'pisang'], ['🍇', 'anggur'], ['🍓', 'stroberi'], ['🍉', 'semangka'], ['🍕', 'pizza'], ['🍔', 'burger'], ['🍟', 'kentang'], ['🍣', 'sushi'], ['🍜', 'mi'], ['☕', 'kopi'], ['🍵', 'teh'], ['🍺', 'bir'], ['🍰', 'kue'], ['🍫', 'cokelat'],
+                ['⚽', 'bola sepak'], ['🏀', 'bola basket'], ['🎮', 'game'], ['🎧', 'headphone'], ['🎵', 'not musik'], ['🎬', 'film'], ['📷', 'kamera'], ['💻', 'laptop'], ['📱', 'ponsel'], ['⌚', 'jam tangan'], ['🚗', 'mobil'], ['✈️', 'pesawat'], ['🚀', 'roket'], ['🏠', 'rumah'], ['🌍', 'bumi']
+            ];
+            const CATS = ['semua', 'sering', 'wajah', 'hati', 'tangan', 'simbol', 'alam', 'makanan', 'aktivitas'];
+
+            let filter = 'semua';
+            let recent = [];
+            try { recent = JSON.parse(localStorage.getItem('lab.emoji.recent') || '[]'); } catch (e) { recent = []; }
+
+            function catOf(name) {
+                if (/hati|patah/.test(name)) return 'hati';
+                if (/jempol|lambaian|tangan|tepuk|menulis|otot|telpon|damai|oke|semoga|terima kasih/.test(name)) return 'tangan';
+                if (/centang|silang|peringatan|seru|tanya|ide|lonceng|gembok|kunci|pin|klip|tautan/.test(name)) return 'simbol';
+                if (/matahari|bulan|pelangi|awan|hujan|badai|salju|api|ombak|bunga|semanggi|pohon/.test(name)) return 'alam';
+                if (/apel|pisang|anggur|stroberi|semangka|pizza|burger|kentang|sushi|mi |kopi|teh|bir|kue|cokelat|lezat/.test(name)) return 'makanan';
+                if (/bola|game|headphone|musik|film|kamera|laptop|ponsel|jam|mobil|pesawat|roket|rumah|bumi|pesta|kado|piala|medali|berlian|bintang|api keren|kilau|petir|ledakan/.test(name)) return 'aktivitas';
+                return 'wajah';
+            }
+
+            function uniqueData() {
+                const seen = new Set();
+                return DATA.filter(([e]) => seen.has(e) ? false : (seen.add(e), true));
+            }
+            const UNIQUE = uniqueData();
+
+            function renderCats() {
+                el('cats').innerHTML = CATS.map((c) => `<button class="pill${c === filter ? ' active' : ''}" data-cat="${c}">${c}</button>`).join('');
+                el('cats').querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.cat; renderCats(); render(); }));
+            }
+
+            function renderRecent() {
+                if (!recent.length) { el('recentWrap').style.display = 'none'; return; }
+                el('recentWrap').style.display = '';
+                el('recent').innerHTML = recent.map((e) => `<button data-e="${e}">${e}</button>`).join('');
+            }
+
+            function render() {
+                const q = el('search').value.trim().toLowerCase();
+                let list = UNIQUE;
+                if (filter === 'sering') list = recent.map((e) => [e, 'sering dipakai']).length ? recent.map((e) => [e, DATA.find((d) => d[0] === e)?.[1] || 'sering dipakai']) : [];
+                else if (filter !== 'semua') list = list.filter(([, n]) => catOf(n) === filter);
+                if (q) list = list.filter(([e, n]) => n.includes(q) || e === q);
+
+                el('grid').innerHTML = list.map(([e, n]) => `<button data-e="${e}" title="${n}">${e}</button>`).join('');
+                el('empty').style.display = list.length ? 'none' : '';
+                el('listTitle').textContent = filter === 'semua' ? 'Semua emoji' : filter === 'sering' ? 'Sering dipakai' : 'Kategori: ' + filter;
+
+                el('grid').querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.e)));
+                el('recent').querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.e)));
+            }
+
+            function pick(e) {
+                el('last').textContent = e;
+                el('lastName').textContent = (DATA.find((d) => d[0] === e)?.[1]) || 'Emoji';
+                navigator.clipboard.writeText(e).catch(() => { });
+                recent = [e, ...recent.filter((x) => x !== e)].slice(0, 18);
+                localStorage.setItem('lab.emoji.recent', JSON.stringify(recent));
+                renderRecent(); if (filter === 'sering') render();
+            }
+
+            el('search').addEventListener('input', render);
+            el('copyLast').addEventListener('click', () => navigator.clipboard.writeText(el('last').textContent));
+            renderCats(); renderRecent(); render();
+        })();
+    </script>
+</body>
+
+</html>

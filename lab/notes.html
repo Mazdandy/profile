@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catatan Cepat — Lab</title>
+    <meta name="description" content="Catatan cepat multi-halaman yang tersimpan otomatis di peramban lewat localStorage. Tanpa akun, tanpa server.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/notes.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .notes { display: grid; grid-template-columns: 240px 1fr; gap: 16px; }
+        @media (max-width: 680px) { .notes { grid-template-columns: 1fr; } }
+        .list { border: 2px solid var(--soft); border-radius: 12px; overflow: hidden; }
+        .list .item { padding: 11px 13px; cursor: pointer; border-bottom: 1px solid var(--soft); font-size: .9rem; }
+        .list .item:hover { background: #f7f9fb; }
+        .list .item.active { background: rgba(78, 205, 196, .14); font-weight: 600; }
+        .list .item .prev { color: var(--gray); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .list .item .del { float: right; color: var(--coral); opacity: .6; }
+        .list .item .del:hover { opacity: 1; }
+        textarea { min-height: 340px; }
+        .empty { padding: 20px; text-align: center; color: var(--gray); font-size: .9rem; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Catatan <span>Cepat</span></h1>
+        <p class="lead">Beberapa catatan dalam satu tempat. Semua tersimpan otomatis di perangkat ini saja.</p>
+
+        <div class="panel">
+            <div class="row" style="margin-bottom:14px">
+                <button class="primary" id="add">＋ Catatan baru</button>
+                <button id="clear">Hapus semua</button>
+                <span class="meta" id="saved" style="margin-left:auto"></span>
+            </div>
+            <div class="notes">
+                <div class="list" id="list"></div>
+                <div>
+                    <textarea id="editor" placeholder="Tulis sesuatu…"></textarea>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const KEY = 'lab.notes';
+            let notes = [];
+            try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { notes = []; }
+            let current = notes.length ? notes[0].id : null;
+
+            function save() {
+                localStorage.setItem(KEY, JSON.stringify(notes));
+                const t = new Date();
+                el('saved').textContent = 'Tersimpan ' + t.toLocaleTimeString('id-ID');
+            }
+
+            function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+            function render() {
+                const list = el('list');
+                if (!notes.length) { list.innerHTML = '<div class="empty">Belum ada catatan.</div>'; el('editor').value = ''; return; }
+                const act = notes.find((n) => n.id === current) || notes[0];
+                current = act.id;
+                list.innerHTML = notes.map((n) => {
+                    const title = (n.text.split('\n')[0] || '(kosong)').slice(0, 40);
+                    const prev = (n.text.split('\n').slice(1).join(' ') || '').slice(0, 44);
+                    return `<div class="item${n.id === current ? ' active' : ''}" data-id="${n.id}"><span class="del" data-del="${n.id}">✕</span><div>${esc(title)}</div><div class="prev">${esc(prev)}</div></div>`;
+                }).join('');
+                el('editor').value = act.text;
+                list.querySelectorAll('.item').forEach((n) => n.addEventListener('click', (e) => {
+                    if (e.target.dataset.del) return;
+                    current = n.dataset.id; render();
+                }));
+                list.querySelectorAll('[data-del]').forEach((d) => d.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    notes = notes.filter((n) => n.id !== d.dataset.del);
+                    if (current === d.dataset.del) current = notes[0] ? notes[0].id : null;
+                    save(); render();
+                }));
+            }
+
+            function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+            el('add').addEventListener('click', () => {
+                const id = newId();
+                notes.unshift({ id, text: '' });
+                current = id; save(); render(); el('editor').focus();
+            });
+            el('editor').addEventListener('input', () => {
+                const act = notes.find((n) => n.id === current);
+                if (!act) return;
+                act.text = el('editor').value;
+                save();
+                // Perbarui judul di daftar tanpa mengganggu fokus.
+                const item = el('list').querySelector(`.item.active`);
+                if (item) { item.children[1].textContent = esc((act.text.split('\n')[0] || '(kosong)').slice(0, 40)); }
+            });
+            el('clear').addEventListener('click', () => {
+                if (notes.length && confirm('Hapus semua catatan? Tindakan ini tidak bisa dibatalkan.')) {
+                    notes = []; current = null; save(); render();
+                }
+            });
+
+            if (!notes.length) { notes.push({ id: newId(), text: 'Selamat datang di Catatan Cepat.\n\nTulis apa saja di sini — tersimpan otomatis.' }); current = notes[0].id; save(); }
+            render();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Pixel Art — Lab</title>
+    <meta name="description" content="Gambar pixel art langsung di peramban lalu ekspor menjadi PNG berukuran besar. Dilengkapi palet warna dan penghapus.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/pixel.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .studio { display: grid; grid-template-columns: 1fr 260px; gap: 22px; align-items: start; }
+        .canvas-wrap { background: #fbfcfd; border: 2px solid var(--soft); border-radius: 14px; padding: 14px; display: flex; justify-content: center; }
+        #grid { image-rendering: pixelated; cursor: crosshair; border-radius: 8px; background:
+            conic-gradient(#eef1f4 0 25%, #fff 0 50%, #eef1f4 0 75%, #fff 0) 0 0 / 20px 20px; max-width: 100%; }
+        .palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+        .sw { aspect-ratio: 1; border-radius: 7px; cursor: pointer; border: 2px solid transparent; transition: transform .08s; }
+        .sw:hover { transform: scale(1.12); }
+        .sw.active { border-color: var(--dark); box-shadow: 0 0 0 2px #fff inset; }
+        .tools { display: grid; gap: 10px; margin-top: 14px; }
+        label.field { margin-top: 0; }
+        @media (max-width: 720px) { .studio { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Editor <span>Pixel Art</span></h1>
+        <p class="lead">Klik atau seret pada kanvas untuk menggambar. Perbesar ukuran kanvas lalu ekspor sebagai PNG tajam.</p>
+
+        <div class="panel">
+            <div class="studio">
+                <div class="canvas-wrap">
+                    <canvas id="grid" width="512" height="512"></canvas>
+                </div>
+                <div>
+                    <label class="field">Alat</label>
+                    <div class="tools">
+                        <button class="on" id="toolPen">✏️ Pena</button>
+                        <button id="toolErase">🩹 Penghapus</button>
+                        <button id="toolFill">🪣 Isi semua</button>
+                    </div>
+
+                    <label class="field" style="margin-top:16px">Palet</label>
+                    <div class="palette" id="palette"></div>
+
+                    <label class="field" style="margin-top:16px" for="custom">Warna kustom</label>
+                    <input type="color" id="custom" value="#ff6b6b" style="height:44px; padding:4px">
+
+                    <label class="field" style="margin-top:16px" for="size">Ukuran grid (px)</label>
+                    <select id="size">
+                        <option value="8">8 × 8</option>
+                        <option value="16" selected>16 × 16</option>
+                        <option value="24">24 × 24</option>
+                        <option value="32">32 × 32</option>
+                    </select>
+
+                    <div class="tools" style="margin-top:16px">
+                        <button id="btnExport" class="primary">⬇️ Ekspor PNG</button>
+                        <button id="btnClear">🗑️ Bersihkan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const cv = document.getElementById('grid');
+            const ctx = cv.getContext('2d');
+            const COLORS = ['#292f36', '#ffffff', '#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4ecdc4', '#4dabf7', '#748ffc', '#da77f2', '#f783ac', '#a9a29b', '#495057', '#0a7a4a', '#b23333', '#000000'];
+
+            let n = 16;          // jumlah sel per sisi
+            let cell = cv.width / n;
+            let color = COLORS[0];
+            let mode = 'pen';
+            let data = new Array(n * n).fill('#ffffff00'); // transparan
+            let drawing = false;
+
+            function buildPalette() {
+                const wrap = document.getElementById('palette');
+                wrap.innerHTML = '';
+                COLORS.forEach((c, i) => {
+                    const b = document.createElement('div');
+                    b.className = 'sw' + (i === 0 ? ' active' : '');
+                    b.style.background = c;
+                    b.title = c;
+                    b.addEventListener('click', () => {
+                        color = c;
+                        mode = 'pen';
+                        document.querySelectorAll('.sw').forEach((e) => e.classList.remove('active'));
+                        b.classList.add('active');
+                        setTool('pen');
+                    });
+                    wrap.appendChild(b);
+                });
+            }
+
+            function setTool(t) {
+                mode = t;
+                document.getElementById('toolPen').classList.toggle('on', t === 'pen');
+                document.getElementById('toolErase').classList.toggle('on', t === 'erase');
+            }
+
+            function render() {
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                for (let y = 0; y < n; y++) {
+                    for (let x = 0; x < n; x++) {
+                        const c = data[y * n + x];
+                        if (c && c !== '#ffffff00') {
+                            ctx.fillStyle = c;
+                            ctx.fillRect(x * cell, y * cell, cell, cell);
+                        }
+                    }
+                }
+                // Garis bantu tipis bila grid cukup besar.
+                if (n <= 24) {
+                    ctx.strokeStyle = 'rgba(41,47,54,.08)';
+                    ctx.lineWidth = 1;
+                    for (let i = 1; i < n; i++) {
+                        ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, cv.height); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(cv.width, i * cell); ctx.stroke();
+                    }
+                }
+            }
+
+            function paintAt(e) {
+                const r = cv.getBoundingClientRect();
+                const px = (e.clientX - r.left) / r.width * cv.width;
+                const py = (e.clientY - r.top) / r.height * cv.height;
+                const x = Math.floor(px / cell), y = Math.floor(py / cell);
+                if (x < 0 || y < 0 || x >= n || y >= n) return;
+                data[y * n + x] = mode === 'erase' ? '#ffffff00' : color;
+                render();
+            }
+
+            cv.addEventListener('pointerdown', (e) => { drawing = true; cv.setPointerCapture(e.pointerId); paintAt(e); });
+            cv.addEventListener('pointermove', (e) => { if (drawing) paintAt(e); });
+            cv.addEventListener('pointerup', () => { drawing = false; });
+            cv.addEventListener('pointercancel', () => { drawing = false; });
+
+            document.getElementById('toolPen').addEventListener('click', () => setTool('pen'));
+            document.getElementById('toolErase').addEventListener('click', () => setTool('erase'));
+            document.getElementById('toolFill').addEventListener('click', () => {
+                data = new Array(n * n).fill(color);
+                render();
+            });
+
+            document.getElementById('custom').addEventListener('input', (e) => {
+                color = e.target.value;
+                mode = 'pen';
+                document.querySelectorAll('.sw').forEach((el) => el.classList.remove('active'));
+                setTool('pen');
+            });
+
+            document.getElementById('size').addEventListener('change', (e) => {
+                n = Number(e.target.value);
+                cell = cv.width / n;
+                data = new Array(n * n).fill('#ffffff00');
+                render();
+            });
+
+            document.getElementById('btnClear').addEventListener('click', () => {
+                data = new Array(n * n).fill('#ffffff00');
+                render();
+            });
+
+            document.getElementById('btnExport').addEventListener('click', () => {
+                const scale = 512 / n; // satu piksel art menjadi blok besar
+                const out = document.createElement('canvas');
+                out.width = out.height = 512;
+                const octx = out.getContext('2d');
+                for (let y = 0; y < n; y++) {
+                    for (let x = 0; x < n; x++) {
+                        const c = data[y * n + x];
+                        if (c && c !== '#ffffff00') {
+                            octx.fillStyle = c;
+                            octx.fillRect(x * scale, y * scale, scale, scale);
+                        }
+                    }
+                }
+                const a = document.createElement('a');
+                a.download = 'pixel-art-' + n + 'x' + n + '.png';
+                a.href = out.toDataURL('image/png');
+                a.click();
+            });
+
+            buildPalette();
+            render();
+        })();
+    </script>
+</body>
+
+</html>

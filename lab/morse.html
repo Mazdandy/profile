@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penerjemah Morse — Lab</title>
+    <meta name="description" content="Ubah teks menjadi kode Morse dan sebaliknya, lengkap dengan pemutaran bunyi titik dan garis.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/morse.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .morse-out { font-family: 'JetBrains Mono', monospace; font-size: 1.35rem; letter-spacing: 3px; word-break: break-word; background: linear-gradient(135deg, rgba(255, 107, 107, .07), rgba(78, 205, 196, .09)); border-radius: 14px; padding: 16px 18px; min-height: 64px; }
+        .flash { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #d1d5db; margin-right: 8px; vertical-align: middle; }
+        .flash.on { background: var(--coral); box-shadow: 0 0 12px var(--coral); }
+        textarea#txt { min-height: 90px; }
+        .tbl { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 6px; }
+        .tbl .c { border: 2px solid var(--soft); border-radius: 10px; padding: 7px 9px; font-size: .78rem; }
+        .tbl .c b { font-family: 'Poppins', sans-serif; }
+        .tbl .c span { font-family: 'JetBrains Mono', monospace; color: var(--gray); display: block; word-break: break-all; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Penerjemah <span>Morse</span></h1>
+        <p class="lead">Ubah teks ke kode Morse dan sebaliknya. Tekan Putar untuk mendengar titik (·) dan garis (–).</p>
+
+        <div class="panel">
+            <label class="field" for="txt">Teks</label>
+            <textarea id="txt">SOS loveonthe.cloud</textarea>
+            <div class="row" style="margin-top:12px">
+                <button class="primary" id="toMorse">Teks → Morse</button>
+                <button id="toText">Morse → Teks</button>
+                <button id="play"><span class="flash" id="flash"></span>Putar bunyi</button>
+                <button id="copy">Salin</button>
+                <button id="clear">Bersihkan</button>
+            </div>
+            <div class="morse-out" id="out" style="margin-top:14px">—</div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Tabel kode</h2>
+            <div class="tbl" id="tbl"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const CODE = {
+                A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....',
+                I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.',
+                Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-',
+                Y: '-.--', Z: '--..',
+                '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-',
+                '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.',
+                '.': '.-.-.-', ',': '--..--', '?': '..--..', '!': '-.-.--', "'": '.----.',
+                '/': '-..-.', '(': '-.--.', ')': '-.--.-', '&': '.-...', ':': '---...',
+                ';': '-.-.-.', '=': '-...-', '+': '.-.-.', '-': '-....-', '_': '..--.-',
+                '"': '.-..-.', '$': '...-..-', '@': '.--.-.'
+            };
+            const REVERSE = Object.fromEntries(Object.entries(CODE).map(([k, v]) => [v, k]));
+
+            function toMorse(text) {
+                return text.toUpperCase().split('').map((ch) => {
+                    if (ch === ' ' || ch === '\n') return '/';
+                    return CODE[ch] || '?';
+                }).join(' ').replace(/\s*\/\s*/g, ' / ');
+            }
+
+            function toText(morse) {
+                return morse.trim().split(/\s*\/\s*|\s{2,}/).map((word) =>
+                    word.split(/\s+/).map((tok) => tok ? (REVERSE[tok] || '?') : '').join('')
+                ).join(' ').trim();
+            }
+
+            const out = document.getElementById('out');
+
+            document.getElementById('toMorse').addEventListener('click', () => {
+                out.textContent = toMorse(document.getElementById('txt').value) || '—';
+            });
+            document.getElementById('toText').addEventListener('click', () => {
+                out.textContent = toText(document.getElementById('txt').value) || '—';
+            });
+            document.getElementById('clear').addEventListener('click', () => {
+                document.getElementById('txt').value = '';
+                out.textContent = '—';
+            });
+            document.getElementById('copy').addEventListener('click', () => {
+                navigator.clipboard.writeText(out.textContent).then(() => {
+                    const bt = document.getElementById('copy');
+                    bt.textContent = 'Tersalin!';
+                    setTimeout(() => { bt.textContent = 'Salin'; }, 1200);
+                });
+            });
+
+            // Bangun tabel referensi.
+            const tbl = document.getElementById('tbl');
+            Object.entries(CODE).forEach(([k, v]) => {
+                const d = document.createElement('div');
+                d.className = 'c';
+                d.innerHTML = `<b>${k === '&' ? '&amp;' : k}</b><span>${v}</span>`;
+                tbl.appendChild(d);
+            });
+
+            // Pemutaran bunyi memakai Web Audio: titik = pendek, garis = panjang.
+            const flash = document.getElementById('flash');
+            async function play() {
+                const text = out.textContent.trim();
+                if (!text || text === '—' || text === '?') return;
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) { alert('Peramban ini tidak mendukung Web Audio.'); return; }
+                const ac = new AC();
+                const DOT = 0.09; // durasi titik (detik)
+                const btn = document.getElementById('play');
+                btn.disabled = true;
+
+                for (const ch of text) {
+                    if (ch === '.') await tone(ac, DOT);
+                    else if (ch === '-') await tone(ac, DOT * 3);
+                    else if (ch === ' ') await sleep(DOT);
+                    else if (ch === '/') await sleep(DOT * 3); // jeda antar-kata
+                }
+                ac.close();
+                btn.disabled = false;
+            }
+            function tone(ac, dur) {
+                return new Promise((res) => {
+                    const osc = ac.createOscillator();
+                    const gain = ac.createGain();
+                    osc.frequency.value = 700;
+                    osc.type = 'sine';
+                    gain.gain.value = 0.16;
+                    osc.connect(gain).connect(ac.destination);
+                    osc.start();
+                    flash.classList.add('on');
+                    setTimeout(() => {
+                        osc.stop();
+                        flash.classList.remove('on');
+                        setTimeout(res, dur * 1000 * 0.35); // jeda antar-simbol
+                    }, dur * 1000);
+                });
+            }
+            const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
+
+            document.getElementById('play').addEventListener('click', play);
+
+            document.getElementById('txt').addEventListener('input', () => {
+                out.textContent = toMorse(document.getElementById('txt').value) || '—';
+            });
+            out.textContent = toMorse(document.getElementById('txt').value);
+        })();
+    </script>
+</body>
+
+</html>

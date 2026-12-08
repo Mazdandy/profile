@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Lorem Ipsum — Lab</title>
+    <meta name="description" content="Buat teks placeholder Lorem Ipsum dalam jumlah paragraf, kalimat, atau kata yang bisa diatur, lalu salin sekali klik.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/lorem.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        #out { white-space: pre-wrap; background: #fbfcfd; border: 2px solid var(--soft); border-radius: 13px; padding: 16px; margin-top: 14px; line-height: 1.8; }
+        .seg { display: flex; gap: 6px; background: var(--soft); padding: 4px; border-radius: 12px; }
+        .seg button { background: transparent; padding: 8px 14px; border-radius: 9px; }
+        .seg button.active { background: #fff; box-shadow: 0 2px 8px rgba(41, 47, 54, .1); }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Generator <span>Lorem Ipsum</span></h1>
+        <p class="lead">Bikin teks contoh untuk desain atau tata letak. Atur jenis satuan dan jumlahnya, lalu salin.</p>
+
+        <div class="panel">
+            <div class="grid2">
+                <div>
+                    <label class="field">Satuan</label>
+                    <div class="seg" id="unitSeg">
+                        <button data-unit="para" class="active">Paragraf</button>
+                        <button data-unit="sent">Kalimat</button>
+                        <button data-unit="word">Kata</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="field" for="count">Jumlah</label>
+                    <input type="number" id="count" value="3" min="1" max="200">
+                </div>
+            </div>
+            <label class="field" style="margin-top:16px; display:flex; align-items:center; gap:8px; text-transform:none; letter-spacing:0; font-size:.9rem">
+                <input type="checkbox" id="classic" checked style="width:auto"> Awali dengan "Lorem ipsum dolor sit amet…"
+            </label>
+            <div class="row" style="margin-top:14px">
+                <button class="primary" id="gen">Buat teks</button>
+                <button id="copy">Salin</button>
+            </div>
+            <div id="out"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            // Kosakata Latin khas Lorem Ipsum.
+            const WORDS = ('lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum').split(' ');
+            const CLASSIC = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
+
+            let unit = 'para';
+
+            // Bilangan bulat acak [0, max) memakai Math.random untuk teks contoh (tidak perlu kriptografis).
+            const ri = (max) => Math.floor(Math.random() * max);
+
+            function sentence() {
+                const len = 8 + ri(10);
+                const parts = [];
+                for (let i = 0; i < len; i++) parts.push(WORDS[ri(WORDS.length)]);
+                let s = parts.join(' ');
+                s = s.charAt(0).toUpperCase() + s.slice(1) + '.';
+                return s;
+            }
+
+            function paragraph() {
+                const n = 3 + ri(3);
+                const sents = [];
+                for (let i = 0; i < n; i++) sents.push(sentence());
+                return sents.join(' ');
+            }
+
+            function generate() {
+                const count = Math.max(1, Math.min(200, Number(document.getElementById('count').value) || 1));
+                const classic = document.getElementById('classic').checked;
+                let result = '';
+
+                if (unit === 'word') {
+                    const w = [];
+                    for (let i = 0; i < count; i++) w.push(WORDS[ri(WORDS.length)]);
+                    result = w.join(' ');
+                    if (classic && count > 4) result = CLASSIC + ' ' + result;
+                } else if (unit === 'sent') {
+                    const s = [];
+                    for (let i = 0; i < count; i++) s.push(sentence());
+                    if (classic) s[0] = CLASSIC;
+                    result = s.join(' ');
+                } else {
+                    const p = [];
+                    for (let i = 0; i < count; i++) p.push(paragraph());
+                    if (classic) p[0] = CLASSIC + ' ' + p[0];
+                    result = p.join('\n\n');
+                }
+                document.getElementById('out').textContent = result;
+            }
+
+            document.getElementById('unitSeg').addEventListener('click', (e) => {
+                const b = e.target.closest('button');
+                if (!b) return;
+                unit = b.dataset.unit;
+                document.querySelectorAll('#unitSeg button').forEach((x) => x.classList.toggle('active', x === b));
+                generate();
+            });
+
+            document.getElementById('gen').addEventListener('click', generate);
+            document.getElementById('count').addEventListener('input', generate);
+            document.getElementById('classic').addEventListener('change', generate);
+            document.getElementById('copy').addEventListener('click', () => {
+                navigator.clipboard.writeText(document.getElementById('out').textContent).then(() => {
+                    const bt = document.getElementById('copy');
+                    bt.textContent = 'Tersalin!';
+                    setTimeout(() => { bt.textContent = 'Salin'; }, 1200);
+                });
+            });
+
+            generate();
+        })();
+    </script>
+</body>
+
+</html>

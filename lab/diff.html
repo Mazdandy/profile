@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembanding Teks — Lab</title>
+    <meta name="description" content="Bandingkan dua teks dan lihat perbedaannya per baris atau per kata, langsung di peramban.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/diff.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --coral: #ff6b6b; --teal: #4ecdc4; --dark: #292f36; --gray: #6b7280; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: var(--dark); background: #f7f9fb; line-height: 1.6; }
+        a { color: inherit; text-decoration: none; }
+        .topbar { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; max-width: 1080px; margin: 0 auto; }
+        .logo { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.1rem; }
+        .topbar a.back { font-size: .9rem; color: var(--gray); font-weight: 500; }
+        .topbar a.back:hover { color: var(--coral); }
+        .wrap { max-width: 1080px; margin: 0 auto; padding: 8px 24px 80px; }
+        h1 { font-family: 'Poppins', sans-serif; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.12; }
+        h1 span { color: var(--teal); }
+        .lead { color: var(--gray); margin-top: 10px; max-width: 640px; }
+        .panel { background: #fff; border-radius: 18px; padding: 22px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 18px 40px rgba(41, 47, 54, .07); margin-top: 22px; }
+        .panel h2 { font-family: 'Poppins', sans-serif; font-size: 1.05rem; margin-bottom: 12px; }
+        .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        textarea { width: 100%; min-height: 180px; resize: vertical; padding: 14px; font: 14px/1.6 'JetBrains Mono', monospace; border: 2px solid #e6eaee; border-radius: 12px; background: #fbfcfd; }
+        textarea:focus { outline: none; border-color: var(--teal); }
+        label.mini { font-size: .82rem; font-weight: 600; margin-bottom: 6px; display: block; }
+        .opts { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 16px; font-size: .86rem; }
+        .opts label { display: flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 500; }
+        .opts input[type=checkbox], .opts input[type=radio] { accent-color: var(--teal); width: 16px; height: 16px; }
+        .opts .seg { display: inline-flex; border: 2px solid #e6eaee; border-radius: 10px; overflow: hidden; }
+        .opts .seg label { padding: 6px 14px; margin: 0; gap: 0; }
+        .opts .seg input { display: none; }
+        .opts .seg input:checked + span { background: var(--teal); color: #fff; }
+        .opts .seg span { display: block; padding: 1px 6px; }
+        button { font: inherit; font-weight: 600; cursor: pointer; border: none; border-radius: 11px; padding: 10px 18px; background: #eef1f4; color: var(--dark); transition: background .12s; }
+        button:hover { background: #e3e8ed; }
+        button.primary { background: var(--coral); color: #fff; }
+        button.primary:hover { box-shadow: 0 10px 22px rgba(255, 107, 107, .3); }
+        .stats { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+        .stat { font-size: .85rem; font-weight: 600; padding: 6px 14px; border-radius: 20px; }
+        .stat.add { background: #eafff4; color: #0a7a4a; }
+        .stat.del { background: #ffe9e9; color: #b23; }
+        .stat.eq { background: #eef1f4; color: var(--gray); }
+        .diff { font: 13.5px/1.7 'JetBrains Mono', monospace; border: 1px solid #eef1f4; border-radius: 12px; overflow: hidden; }
+        .dline { display: grid; grid-template-columns: 48px 48px 1fr; }
+        .dline .ln { color: var(--gray); text-align: right; padding: 2px 8px; background: #f7f9fb; font-size: .78rem; user-select: none; }
+        .dline .tx { padding: 2px 12px; white-space: pre-wrap; word-break: break-word; }
+        .dline.add { background: #eafff4; }
+        .dline.add .tx::before { content: "+ "; color: #0a7a4a; }
+        .dline.del { background: #ffe9e9; }
+        .dline.del .tx::before { content: "- "; color: #b23; }
+        .wordview { font: 14px/1.9 'JetBrains Mono', monospace; white-space: pre-wrap; word-break: break-word; padding: 14px; border: 1px solid #eef1f4; border-radius: 12px; background: #fbfcfd; }
+        .ins { background: #b9f6d6; border-radius: 3px; }
+        .rem { background: #ffc9c9; text-decoration: line-through; border-radius: 3px; }
+        .note { font-size: .85rem; color: var(--gray); }
+        @media (max-width: 720px) { .inputs { grid-template-columns: 1fr; } .dline { grid-template-columns: 34px 34px 1fr; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Pembanding <span>Teks</span></h1>
+        <p class="lead">Tempel dua versi teks dan lihat perbedaannya. Berguna untuk memeriksa perubahan
+            konten, keluaran log, atau hasil pengujian.</p>
+
+        <div class="panel">
+            <div class="inputs">
+                <div>
+                    <label class="mini">Teks A (asli)</label>
+                    <textarea id="a" spellcheck="false">Halo dunia.
+Ini baris kedua.
+Baris ketiga akan dihapus.
+Harga: Rp 10.000</textarea>
+                </div>
+                <div>
+                    <label class="mini">Teks B (revisi)</label>
+                    <textarea id="b" spellcheck="false">Halo dunia!
+Ini baris kedua.
+Harga: Rp 12.500
+Baris baru ditambahkan.</textarea>
+                </div>
+            </div>
+
+            <div class="opts">
+                <span class="seg">
+                    <label><input type="radio" name="mode" value="line" checked><span>Per baris</span></label>
+                    <label><input type="radio" name="mode" value="word"><span>Per kata</span></label>
+                </span>
+                <label><input type="checkbox" id="ignoreWs" checked> Abaikan beda spasi</label>
+                <label><input type="checkbox" id="ignoreCase"> Abaikan besar/kecil huruf</label>
+                <button id="swap">⇄ Tukar A/B</button>
+                <button id="clear">Bersihkan</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Hasil</h2>
+            <div class="stats" id="stats"></div>
+            <div id="result"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const A = document.getElementById('a');
+            const B = document.getElementById('b');
+            const result = document.getElementById('result');
+            const stats = document.getElementById('stats');
+            const ignoreWs = document.getElementById('ignoreWs');
+            const ignoreCase = document.getElementById('ignoreCase');
+
+            const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const mode = () => document.querySelector('input[name=mode]:checked').value;
+
+            function normalize(line) {
+                let s = line;
+                if (ignoreWs.checked) s = s.replace(/\s+/g, ' ').trim();
+                if (ignoreCase.checked) s = s.toLowerCase();
+                return s;
+            }
+
+            // Diff berbasis LCS. Mengembalikan daftar operasi berurutan.
+            function lcs(a, b, key) {
+                const n = a.length, m = b.length;
+                const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+                for (let i = n - 1; i >= 0; i--) {
+                    for (let j = m - 1; j >= 0; j--) {
+                        dp[i][j] = key(a[i]) === key(b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+                    }
+                }
+                const out = [];
+                let i = 0, j = 0;
+                while (i < n && j < m) {
+                    if (key(a[i]) === key(b[j])) { out.push({ t: 'eq', v: a[i] }); i++; j++; }
+                    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ t: 'del', v: a[i] }); i++; }
+                    else { out.push({ t: 'add', v: b[j] }); j++; }
+                }
+                while (i < n) { out.push({ t: 'del', v: a[i++] }); }
+                while (j < m) { out.push({ t: 'add', v: b[j++] }); }
+                return out;
+            }
+
+            function run() {
+                const tokensA = mode() === 'line' ? A.value.split('\n') : A.value.split(/(\s+)/).filter((t) => t !== '');
+                const tokensB = mode() === 'line' ? B.value.split('\n') : B.value.split(/(\s+)/).filter((t) => t !== '');
+
+                if (tokensA.length + tokensB.length > 3000) {
+                    stats.innerHTML = '';
+                    result.innerHTML = '<p class="note">Teks terlalu panjang untuk dibandingkan (maksimal ±3000 potongan). Coba perpendek.</p>';
+                    return;
+                }
+
+                const ops = lcs(tokensA, tokensB, normalize);
+                const counts = { add: 0, del: 0, eq: 0 };
+                ops.forEach((o) => counts[o.t]++);
+
+                stats.innerHTML =
+                    `<span class="stat add">+ ${counts.add} ditambah</span>` +
+                    `<span class="stat del">− ${counts.del} dihapus</span>` +
+                    `<span class="stat eq">= ${counts.eq} sama</span>`;
+
+                if (mode() === 'word') {
+                    const html = ops.map((o) => {
+                        const t = esc(o.v);
+                        if (o.t === 'add') return `<span class="ins">${t}</span>`;
+                        if (o.t === 'del') return `<span class="rem">${t}</span>`;
+                        return t;
+                    }).join('');
+                    result.innerHTML = `<div class="wordview">${html}</div>`;
+                    return;
+                }
+
+                // Mode baris: tampilkan nomor baris asli & revisi.
+                let la = 1, lb = 1;
+                const rows = ops.map((o) => {
+                    if (o.t === 'eq') return `<div class="dline"><span class="ln">${la++}</span><span class="ln">${lb++}</span><span class="tx">${esc(o.v)}</span></div>`;
+                    if (o.t === 'del') return `<div class="dline del"><span class="ln">${la++}</span><span class="ln"></span><span class="tx">${esc(o.v)}</span></div>`;
+                    return `<div class="dline add"><span class="ln"></span><span class="ln">${lb++}</span><span class="tx">${esc(o.v)}</span></div>`;
+                }).join('');
+                result.innerHTML = `<div class="diff">${rows}</div>`;
+            }
+
+            let timer = null;
+            function schedule() { clearTimeout(timer); timer = setTimeout(run, 220); }
+
+            [A, B, ignoreWs, ignoreCase].forEach((el) => el.addEventListener('input', schedule));
+            document.querySelectorAll('input[name=mode]').forEach((el) => el.addEventListener('change', run));
+            document.getElementById('swap').addEventListener('click', () => { const t = A.value; A.value = B.value; B.value = t; run(); });
+            document.getElementById('clear').addEventListener('click', () => { A.value = ''; B.value = ''; run(); A.focus(); });
+
+            run();
+        })();
+    </script>
+</body>
+
+</html>

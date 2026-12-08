@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Persentase — Lab</title>
+    <meta name="description" content="Hitung persentase dalam berbagai bentuk: berapa persen dari nilai, berapa persen perubahan, tambah/kurang persen, dan lainnya.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/percentage.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .calc-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 1rem; }
+        .calc-row input { width: 110px; text-align: center; }
+        .calc-row .out { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1.15rem; color: var(--coral); min-width: 70px; }
+        .panel h2 { margin-bottom: 12px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Kalkulator <span>Persentase</span></h1>
+        <p class="lead">Enam cara hitung persentase yang paling sering dipakai. Isi angkanya, hasil muncul otomatis.</p>
+
+        <div class="panel">
+            <h2>1. Berapa X% dari Y?</h2>
+            <div class="calc-row">
+                <input type="number" id="a1" value="15" class="mono" step="any"> % dari
+                <input type="number" id="b1" value="250" class="mono" step="any"> =
+                <span class="out" id="o1">—</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>2. X adalah berapa % dari Y?</h2>
+            <div class="calc-row">
+                <input type="number" id="a2" value="30" class="mono" step="any"> dari
+                <input type="number" id="b2" value="150" class="mono" step="any"> =
+                <span class="out" id="o2">—</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>3. Perubahan dari X ke Y (%)</h2>
+            <div class="calc-row">
+                awal <input type="number" id="a3" value="200" class="mono" step="any">
+                → akhir <input type="number" id="b3" value="250" class="mono" step="any"> =
+                <span class="out" id="o3">—</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>4. Tambah / kurang persen</h2>
+            <div class="calc-row">
+                <input type="number" id="a4" value="120" class="mono" step="any">
+                <select id="op4" style="width:auto"><option value="add">+</option><option value="sub">−</option></select>
+                <input type="number" id="b4" value="10" class="mono" step="any"> % =
+                <span class="out" id="o4">—</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>5. Nilai awal (X adalah Y% dari berapa?)</h2>
+            <div class="calc-row">
+                <input type="number" id="a5" value="40" class="mono" step="any">
+                adalah <input type="number" id="b5" value="20" class="mono" step="any"> % dari =
+                <span class="out" id="o5">—</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>6. Selisih dua persen (poin)</h2>
+            <div class="calc-row">
+                <input type="number" id="a6" value="3.2" class="mono" step="any"> % dan
+                <input type="number" id="b6" value="4.8" class="mono" step="any"> % =
+                <span class="out" id="o6">—</span>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const num = (id) => parseFloat(el(id).value);
+            const fmt = (n) => (!isFinite(n) || Number.isNaN(n)) ? '—' : (Math.round(n * 1e6) / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 6 });
+
+            function all() {
+                const [a1, b1, a2, b2, a3, b3, a4, b4, a5, b5, a6, b6] = ['a1', 'b1', 'a2', 'b2', 'a3', 'b3', 'a4', 'b4', 'a5', 'b5', 'a6', 'b6'].map(num);
+
+                el('o1').textContent = fmt(a1 * b1 / 100);
+                el('o2').textContent = b2 ? fmt(a2 / b2 * 100) + ' %' : '—';
+                el('o3').textContent = a3 ? fmt((b3 - a3) / Math.abs(a3) * 100) + ' %' : '—';
+                const f = el('op4').value === 'add' ? 1 + b4 / 100 : 1 - b4 / 100;
+                el('o4').textContent = fmt(a4 * f);
+                el('o5').textContent = b5 ? fmt(a5 / (b5 / 100)) : '—';
+                el('o6').textContent = fmt(b6 - a6) + ' poin';
+            }
+
+            ['a1', 'b1', 'a2', 'b2', 'a3', 'b3', 'a4', 'b4', 'a5', 'b5', 'a6', 'b6'].forEach((id) => el(id).addEventListener('input', all));
+            el('op4').addEventListener('change', all);
+            all();
+        })();
+    </script>
+</body>
+
+</html>

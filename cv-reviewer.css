@@ -91,13 +91,6 @@
   background: rgba(100,116,139,0.2);
 }
 
-/* ── Nav active link ──────────────────────────────────────────── */
-
-.nav-active {
-  color: var(--coral) !important;
-  font-weight: 600;
-}
-
 /* ── Input Section ─────────────────────────────────────────────── */
 
 .cvr-input-section {
@@ -340,7 +333,42 @@
 
 .cvr-demo-row {
   margin-top: 20px;
-  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.cvr-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cvr-lang-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray);
+}
+
+.cvr-lang-select {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dark);
+  background: #fff;
+  border: 2px solid rgba(78,205,196,0.25);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.cvr-lang-select:hover,
+.cvr-lang-select:focus {
+  border-color: var(--teal);
+  outline: none;
 }
 
 .cvr-demo-btn {

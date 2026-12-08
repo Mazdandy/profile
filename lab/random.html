@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengocok Acak — Lab</title>
+    <meta name="description" content="Angka acak, lempar dadu, koin, dan undian nama — semua memakai sumber acak kriptografis peramban.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/random.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .out { margin-top: 16px; padding: 18px; border-radius: 14px; background: #fbfcfd; border: 2px solid var(--soft); min-height: 70px; }
+        .nums { display: flex; flex-wrap: wrap; gap: 8px; }
+        .nums span { font: 700 1.05rem 'JetBrains Mono', monospace; background: #fff; border: 2px solid rgba(78, 205, 196, .35); border-radius: 10px; padding: 8px 12px; }
+        .coins { font: 600 1.4rem 'JetBrains Mono', monospace; letter-spacing: 6px; word-break: break-all; }
+        .die { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background: #fff; border: 2px solid rgba(255, 107, 107, .3); font: 700 1.3rem 'JetBrains Mono', monospace; margin: 0 8px 8px 0; }
+        .winners { margin: 0; padding-left: 22px; }
+        .winners li { font: 600 1.05rem 'Inter', sans-serif; margin: 4px 0; }
+        .big { font-family: 'Poppins', sans-serif; font-size: 1.9rem; font-weight: 800; }
+        .sect { display: none; }
+        .sect.active { display: block; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Pengocok <span>Acak</span></h1>
+        <p class="lead">Semua hasil di sini diambil dari sumber acak kriptografis peramban, jadi jauh lebih adil
+            daripada sekadar menebak.</p>
+
+        <div class="panel">
+            <div class="row" style="margin-bottom:16px" id="tabs">
+                <button class="pill active" data-t="num">Angka</button>
+                <button class="pill" data-t="dice">Dadu</button>
+                <button class="pill" data-t="coin">Koin</button>
+                <button class="pill" data-t="draw">Undian nama</button>
+            </div>
+
+            <section class="sect active" id="s-num">
+                <div class="grid3">
+                    <div><label class="field" for="nMin">Minimum</label><input type="number" id="nMin" value="1"></div>
+                    <div><label class="field" for="nMax">Maksimum</label><input type="number" id="nMax" value="100"></div>
+                    <div><label class="field" for="nCount">Jumlah</label><input type="number" id="nCount" value="6" min="1" max="100"></div>
+                </div>
+                <div class="row" style="margin-top:12px">
+                    <label class="meta" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="nUniq" checked> Tanpa duplikat</label>
+                    <button class="primary" id="nGo">Kocok</button>
+                </div>
+                <div class="out" id="nOut"><span class="meta">Hasil muncul di sini.</span></div>
+            </section>
+
+            <section class="sect" id="s-dice">
+                <div class="grid3">
+                    <div><label class="field" for="dCount">Jumlah dadu</label><input type="number" id="dCount" value="2" min="1" max="10"></div>
+                    <div><label class="field" for="dSides">Sisi</label>
+                        <select id="dSides"><option>4</option><option selected>6</option><option>8</option><option>10</option><option>12</option><option>20</option></select>
+                    </div>
+                    <div><label class="field">&nbsp;</label><button class="primary" id="dGo" style="width:100%">Lempar</button></div>
+                </div>
+                <div class="out" id="dOut"><span class="meta">Hasil muncul di sini.</span></div>
+            </section>
+
+            <section class="sect" id="s-coin">
+                <div class="grid2">
+                    <div><label class="field" for="cCount">Jumlah lemparan</label><input type="number" id="cCount" value="10" min="1" max="200"></div>
+                    <div><label class="field">&nbsp;</label><button class="primary" id="cGo" style="width:100%">Lempar koin</button></div>
+                </div>
+                <div class="out" id="cOut"><span class="meta">Hasil muncul di sini.</span></div>
+            </section>
+
+            <section class="sect" id="s-draw">
+                <label class="field" for="dNames">Daftar peserta (satu nama per baris)</label>
+                <textarea id="dNames" style="min-height:150px">Andi
+Bunga
+Citra
+Dimas
+Eka
+Fajar
+Gita
+Hendra</textarea>
+                <div class="grid2" style="margin-top:12px">
+                    <div><label class="field" for="dWin">Jumlah pemenang</label><input type="number" id="dWin" value="2" min="1" max="50"></div>
+                    <div><label class="field">&nbsp;</label><button class="primary" id="dGo2" style="width:100%">Undi</button></div>
+                </div>
+                <div class="out" id="dOut2"><span class="meta">Pemenang muncul di sini.</span></div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            // Bilangan bulat acak tanpa bias dalam rentang [0, max).
+            function randInt(max) {
+                if (max <= 0) return 0;
+                const buf = new Uint32Array(1);
+                const limit = Math.floor(0x100000000 / max) * max;
+                let x;
+                do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+                return x % max;
+            }
+
+            document.getElementById('tabs').addEventListener('click', (e) => {
+                const b = e.target.closest('.pill');
+                if (!b) return;
+                Array.from(b.parentNode.children).forEach((c) => c.classList.toggle('active', c === b));
+                document.querySelectorAll('.sect').forEach((s) => s.classList.toggle('active', s.id === 's-' + b.dataset.t));
+            });
+
+            // ── Angka acak ──────────────────────────────────────────────
+            document.getElementById('nGo').addEventListener('click', () => {
+                let min = Math.ceil(Number(document.getElementById('nMin').value) || 0);
+                let max = Math.floor(Number(document.getElementById('nMax').value) || 0);
+                const count = Math.max(1, Math.min(100, Number(document.getElementById('nCount').value) || 1));
+                const uniq = document.getElementById('nUniq').checked;
+                const out = document.getElementById('nOut');
+                if (max < min) { const t = min; min = max; max = t; }
+
+                const span = max - min + 1;
+                if (uniq && count > span) {
+                    out.innerHTML = '<span class="meta">Tidak mungkin: hanya ada ' + span + ' angka pada rentang ini, sedangkan Anda meminta ' + count + ' angka unik.</span>';
+                    return;
+                }
+
+                const nums = [];
+                if (uniq) {
+                    const seen = new Set();
+                    while (nums.length < count) { const v = min + randInt(span); if (!seen.has(v)) { seen.add(v); nums.push(v); } }
+                } else {
+                    for (let i = 0; i < count; i++) nums.push(min + randInt(span));
+                }
+                out.innerHTML = '<div class="nums">' + nums.map((n) => `<span>${n}</span>`).join('') + '</div>';
+            });
+
+            // ── Dadu ────────────────────────────────────────────────────
+            document.getElementById('dGo').addEventListener('click', () => {
+                const count = Math.max(1, Math.min(10, Number(document.getElementById('dCount').value) || 1));
+                const sides = Number(document.getElementById('dSides').value);
+                const rolls = Array.from({ length: count }, () => 1 + randInt(sides));
+                const total = rolls.reduce((a, b) => a + b, 0);
+                document.getElementById('dOut').innerHTML =
+                    rolls.map((r) => `<span class="die">${r}</span>`).join('') +
+                    `<div style="margin-top:8px" class="big">Total: ${total}</div>`;
+            });
+
+            // ── Koin ────────────────────────────────────────────────────
+            document.getElementById('cGo').addEventListener('click', () => {
+                const count = Math.max(1, Math.min(200, Number(document.getElementById('cCount').value) || 1));
+                let heads = 0;
+                let seq = '';
+                for (let i = 0; i < count; i++) { const h = randInt(2) === 0; if (h) heads++; seq += h ? 'H' : 'T'; }
+                const tails = count - heads;
+                document.getElementById('cOut').innerHTML =
+                    `<div class="coins">${seq}</div>` +
+                    `<div style="margin-top:8px" class="meta">Angka (H): <b>${heads}</b> · Gambar (T): <b>${tails}</b> · ${Math.round(heads / count * 100)}% / ${Math.round(tails / count * 100)}%</div>`;
+            });
+
+            // ── Undian nama ─────────────────────────────────────────────
+            document.getElementById('dGo2').addEventListener('click', () => {
+                const names = document.getElementById('dNames').value.split('\n').map((s) => s.trim()).filter(Boolean);
+                const want = Math.max(1, Number(document.getElementById('dWin').value) || 1);
+                const out = document.getElementById('dOut2');
+                if (!names.length) { out.innerHTML = '<span class="meta">Daftar masih kosong.</span>'; return; }
+
+                // Fisher–Yates memakai sumber acak kriptografis.
+                const pool = names.slice();
+                for (let i = pool.length - 1; i > 0; i--) { const j = randInt(i + 1); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+
+                const winners = pool.slice(0, Math.min(want, pool.length));
+                out.innerHTML = `<div class="meta" style="margin-bottom:6px">${winners.length} pemenang dari ${pool.length} peserta:</div>` +
+                    '<ol class="winners">' + winners.map((w, i) => `<li>${escHtml(w)}${i === 0 ? ' 🥇' : ''}</li>`).join('') + '</ol>';
+            });
+
+            function escHtml(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+        })();
+    </script>
+</body>
+
+</html>

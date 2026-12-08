@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Data Studio — Lab</title>
+    <meta name="description" content="Bangkitkan data uji palsu dengan seed yang bisa diulang, lalu ekspor sebagai JSON, CSV, atau SQL.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/fakedata.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --coral: #ff6b6b; --teal: #4ecdc4; --dark: #292f36; --gray: #6b7280; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: var(--dark); background: #f7f9fb; line-height: 1.6; }
+        a { color: inherit; text-decoration: none; }
+        .topbar { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; max-width: 1000px; margin: 0 auto; }
+        .logo { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.1rem; }
+        .topbar a.back { font-size: .9rem; color: var(--gray); font-weight: 500; }
+        .topbar a.back:hover { color: var(--coral); }
+        .wrap { max-width: 1000px; margin: 0 auto; padding: 8px 24px 80px; }
+        h1 { font-family: 'Poppins', sans-serif; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.12; }
+        h1 span { color: var(--coral); }
+        .lead { color: var(--gray); margin-top: 10px; max-width: 640px; }
+        .panel { background: #fff; border-radius: 18px; padding: 22px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 18px 40px rgba(41, 47, 54, .07); margin-top: 22px; }
+        .panel h2 { font-family: 'Poppins', sans-serif; font-size: 1.05rem; margin-bottom: 14px; }
+        .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+        .field { display: flex; flex-direction: column; }
+        label.mini { font-size: .8rem; font-weight: 600; margin-bottom: 6px; }
+        input[type=number], input[type=text] { padding: 11px 13px; font: inherit; border: 2px solid #e6eaee; border-radius: 11px; background: #fbfcfd; width: 160px; }
+        input:focus { outline: none; border-color: var(--teal); }
+        button { font: inherit; font-weight: 600; cursor: pointer; border: none; border-radius: 11px; padding: 12px 20px; background: var(--coral); color: #fff; transition: transform .12s, box-shadow .12s; }
+        button:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(255, 107, 107, .3); }
+        button.ghost { background: #eef1f4; color: var(--dark); }
+        button.ghost:hover { box-shadow: none; background: #e3e8ed; }
+        button.teal { background: var(--teal); }
+        button.teal:hover { box-shadow: 0 10px 22px rgba(78, 205, 196, .35); }
+        .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 4px; }
+        .cols label { display: flex; align-items: center; gap: 8px; font-size: .88rem; cursor: pointer; padding: 8px 10px; border-radius: 10px; border: 1px solid #eef1f4; }
+        .cols label:hover { background: #f7f9fb; }
+        .cols input { accent-color: var(--coral); width: 16px; height: 16px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+        .info { font-size: .8rem; color: var(--gray); margin-top: 12px; }
+        .info code { font-family: 'JetBrains Mono', monospace; background: #eef1f4; padding: 1px 6px; border-radius: 6px; }
+        .tablewrap { overflow: auto; max-height: 460px; border-radius: 12px; border: 1px solid #eef1f4; margin-top: 6px; }
+        table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+        th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #eef1f4; white-space: nowrap; }
+        thead th { position: sticky; top: 0; background: #f7f9fb; font-size: .72rem; text-transform: uppercase; letter-spacing: .5px; color: var(--gray); z-index: 1; }
+        tbody tr:hover { background: #fbfcfd; }
+        .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; padding: 12px 22px; border-radius: 30px; font-size: .9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Test Data <span>Studio</span></h1>
+        <p class="lead">Bangkitkan data uji palsu dengan cepat. Isi <em>seed</em> yang sama untuk mendapatkan
+            hasil yang persis sama berulang kali — berguna untuk pengujian yang dapat direproduksi.</p>
+
+        <div class="panel">
+            <h2>1. Pengaturan</h2>
+            <div class="row">
+                <div class="field">
+                    <label class="mini" for="count">Jumlah baris</label>
+                    <input type="number" id="count" value="20" min="1" max="500">
+                </div>
+                <div class="field">
+                    <label class="mini" for="seed">Seed (opsional)</label>
+                    <input type="text" id="seed" placeholder="mis. qa-2024" maxlength="40">
+                </div>
+                <button id="gen" class="teal">🎲 Bangkitkan</button>
+                <button id="randomSeed" class="ghost">Seed acak</button>
+            </div>
+
+            <h2 style="margin-top:22px">Kolom</h2>
+            <div class="cols" id="cols"></div>
+            <p class="info">Menampilkan maksimal 100 baris di layar, tetapi ekspor berisi seluruh baris.</p>
+        </div>
+
+        <div class="panel">
+            <h2>2. Hasil</h2>
+            <div class="actions">
+                <button id="copyJson" class="ghost">📋 Salin JSON</button>
+                <button id="copyCsv" class="ghost">📋 Salin CSV</button>
+                <button id="copySql" class="ghost">📋 Salin SQL</button>
+                <button id="download" class="ghost">⬇ Unduh CSV</button>
+            </div>
+            <p class="info" id="meta">—</p>
+            <div class="tablewrap" id="tablewrap"><p class="info" style="padding:16px">Klik "Bangkitkan" untuk memulai.</p></div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const colsEl = document.getElementById('cols');
+            const tableEl = document.getElementById('tablewrap');
+            const metaEl = document.getElementById('meta');
+            const toastEl = document.getElementById('toast');
+
+            const fields = [
+                { key: 'nama', label: 'Nama', on: true },
+                { key: 'email', label: 'Email', on: true },
+                { key: 'telepon', label: 'Telepon', on: true },
+                { key: 'kota', label: 'Kota', on: true },
+                { key: 'perusahaan', label: 'Perusahaan' },
+                { key: 'uuid', label: 'UUID' },
+                { key: 'lahir', label: 'Tanggal lahir' },
+                { key: 'pekerjaan', label: 'Pekerjaan' },
+                { key: 'negara', label: 'Negara' },
+                { key: 'sandi', label: 'Kata sandi' },
+            ];
+
+            const first = ['Budi', 'Siti', 'Agus', 'Dewi', 'Rizki', 'Putri', 'Andi', 'Maya', 'Fajar', 'Indah', 'Bayu', 'Rina', 'Eko', 'Lestari', 'Hendra', 'Sari', 'Yoga', 'Nurul', 'Taufik', 'Wulan', 'Bagus', 'Ayu', 'Dimas', 'Ratna'];
+            const last = ['Saputra', 'Wijaya', 'Pratama', 'Hidayat', 'Nugroho', 'Setiawan', 'Ramadhan', 'Kusuma', 'Maulana', 'Firmansyah', 'Purnomo', 'Hartono', 'Santoso', 'Gunawan'];
+            const cities = ['Jakarta', 'Bandung', 'Surabaya', 'Medan', 'Semarang', 'Yogyakarta', 'Makassar', 'Denpasar', 'Palembang', 'Malang', 'Bekasi', 'Tangerang'];
+            const compPrefix = ['PT', 'CV', 'UD'];
+            const compCore = ['Nusantara', 'Sentosa', 'Mandiri', 'Karya', 'Cipta', 'Digital', 'Teknologi', 'Sejahtera', 'Abadi', 'Prima', 'Maju', 'Mulia'];
+            const compTail = ['Jaya', 'Utama', 'Global', 'Indonesia', 'Sejahtera', 'Bersama'];
+            const jobs = ['Software Engineer', 'QA Engineer', 'Product Manager', 'Data Analyst', 'UI/UX Designer', 'DevOps Engineer', 'Business Analyst', 'Scrum Master', 'Support Engineer', 'Data Scientist'];
+            const countries = ['Indonesia', 'Malaysia', 'Singapura', 'Jepang', 'Jerman', 'Australia', 'Kanada', 'Belanda', 'Korea Selatan', 'Thailand'];
+            const domains = ['gmail.com', 'yahoo.com', 'mail.com', 'loveonthe.cloud'];
+
+            let rows = [];
+
+            // PRNG yang bisa diulang dari sebuah integer (mulberry32).
+            function mulberry32(a) {
+                return function () {
+                    a |= 0; a = a + 0x6D2B79F5 | 0;
+                    let t = Math.imul(a ^ a >>> 15, 1 | a);
+                    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+                };
+            }
+
+            function hashSeed(str) {
+                let h = 2166136261;
+                for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+                return h >>> 0;
+            }
+
+            const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+            const digits = (r, n) => Array.from({ length: n }, () => Math.floor(r() * 10)).join('');
+
+            function uuid(r) {
+                if (crypto && crypto.randomUUID) return crypto.randomUUID();
+                return `${digits(r, 8)}-${digits(r, 4)}-4${digits(r, 3)}-${digits(r, 4)}-${digits(r, 12)}`;
+            }
+
+            function password(r) {
+                const chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$';
+                return Array.from({ length: 12 }, () => chars[Math.floor(r() * chars.length)]).join('');
+            }
+
+            function birthDate(r) {
+                const y = 1965 + Math.floor(r() * 40);
+                const m = 1 + Math.floor(r() * 12);
+                const d = 1 + Math.floor(r() * 28);
+                return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            }
+
+            function makeRow(r) {
+                const fn = pick(r, first), ln = pick(r, last);
+                const emailUser = (fn + '.' + ln).toLowerCase().replace(/[^a-z.]/g, '');
+                const suffix = r() < 0.5 ? '' : String(Math.floor(r() * 90 + 10));
+                return {
+                    nama: fn + ' ' + ln,
+                    email: emailUser + suffix + '@' + pick(r, domains),
+                    telepon: '+62 8' + digits(r, 2) + '-' + digits(r, 4) + '-' + digits(r, 4),
+                    kota: pick(r, cities),
+                    perusahaan: pick(r, compPrefix) + ' ' + pick(r, compCore) + ' ' + pick(r, compTail),
+                    uuid: uuid(r),
+                    lahir: birthDate(r),
+                    pekerjaan: pick(r, jobs),
+                    negara: pick(r, countries),
+                    sandi: password(r),
+                };
+            }
+
+            const activeFields = () => fields.filter((f) => f.on).map((f) => f.key);
+            const labelFor = (key) => (fields.find((f) => f.key === key) || {}).label || key;
+
+            function generate() {
+                const count = Math.min(500, Math.max(1, parseInt(document.getElementById('count').value, 10) || 20));
+                let seedStr = document.getElementById('seed').value.trim();
+
+                if (seedStr === '') {
+                    seedStr = String(Date.now());
+                    document.getElementById('seed').value = seedStr;
+                }
+
+                const r = mulberry32(hashSeed(seedStr));
+                const keys = activeFields();
+                if (!keys.length) {
+                    metaEl.textContent = 'Pilih minimal satu kolom.';
+                    tableEl.innerHTML = '';
+                    rows = [];
+                    return;
+                }
+
+                rows = Array.from({ length: count }, () => makeRow(r));
+
+                const shown = rows.slice(0, 100);
+                const header = keys.map((k) => `<th>${labelFor(k)}</th>`).join('');
+                const body = shown.map((row) => '<tr>' + keys.map((k) => `<td>${escapeHtml(String(row[k]))}</td>`).join('') + '</tr>').join('');
+                tableEl.innerHTML = `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>`;
+
+                metaEl.innerHTML = `${count} baris · <strong>${keys.length}</strong> kolom · seed <code>${escapeHtml(seedStr)}</code>`
+                    + (count > shown.length ? ` · menampilkan ${shown.length} pertama` : '');
+                toast('Data siap!');
+            }
+
+            function escapeHtml(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+            function toJson() { return JSON.stringify(rows, null, 2); }
+
+            function toCsv() {
+                const keys = activeFields();
+                const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+                return [keys.map(labelFor).map(q).join(',')]
+                    .concat(rows.map((row) => keys.map((k) => q(row[k])).join(',')))
+                    .join('\n');
+            }
+
+            function toSql() {
+                const keys = activeFields();
+                const colList = keys.map((k) => '`' + labelFor(k).toLowerCase().replace(/\s+/g, '_') + '`').join(', ');
+                const esc = (v) => "'" + String(v).replace(/'/g, "''") + "'";
+                const values = rows.map((row) => '(' + keys.map((k) => esc(row[k])).join(', ') + ')').join(',\n');
+                return `INSERT INTO test_data (${colList}) VALUES\n${values};`;
+            }
+
+            let toastTimer = null;
+            function toast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+            }
+
+            async function copy(text, label) {
+                if (!rows.length) { toast('Bangkitkan data dulu.'); return; }
+                try {
+                    await navigator.clipboard.writeText(text);
+                    toast(label + ' tersalin!');
+                } catch (e) {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                    toast(label + ' tersalin!');
+                }
+            }
+
+            // Render daftar kolom.
+            colsEl.innerHTML = fields.map((f, i) => `<label><input type="checkbox" data-i="${i}" ${f.on ? 'checked' : ''}> ${f.label}</label>`).join('');
+            colsEl.addEventListener('change', (e) => {
+                const box = e.target;
+                if (box.matches('input[type=checkbox]')) {
+                    fields[parseInt(box.dataset.i, 10)].on = box.checked;
+                    if (rows.length) generate();
+                }
+            });
+
+            document.getElementById('gen').addEventListener('click', generate);
+            document.getElementById('randomSeed').addEventListener('click', () => {
+                document.getElementById('seed').value = 'seed-' + Math.random().toString(36).slice(2, 8);
+                generate();
+            });
+            document.getElementById('copyJson').addEventListener('click', () => copy(toJson(), 'JSON'));
+            document.getElementById('copyCsv').addEventListener('click', () => copy(toCsv(), 'CSV'));
+            document.getElementById('copySql').addEventListener('click', () => copy(toSql(), 'SQL'));
+            document.getElementById('download').addEventListener('click', () => {
+                if (!rows.length) { toast('Bangkitkan data dulu.'); return; }
+                const blob = new Blob([toCsv()], { type: 'text/csv;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'test-data.csv';
+                a.click();
+                URL.revokeObjectURL(a.href);
+                toast('CSV diunduh!');
+            });
+
+            generate();
+        })();
+    </script>
+</body>
+
+</html>

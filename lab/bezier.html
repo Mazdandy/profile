@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Cubic Bézier — Lab</title>
+    <meta name="description" content="Rancang fungsi waktu CSS cubic-bezier dengan menyeret titik kontrol dan lihat pratinjau animasinya, lalu salin CSS.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/bezier.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .grid3d { display: grid; grid-template-columns: 320px 1fr; gap: 22px; align-items: center; }
+        @media (max-width: 720px) { .grid3d { grid-template-columns: 1fr; } }
+        .canvas { position: relative; width: 300px; height: 300px; background: #fbfcfd; border: 2px solid var(--soft); border-radius: 14px; margin: 0 auto; touch-action: none; }
+        .curve { position: absolute; inset: 0; }
+        .pt { position: absolute; width: 18px; height: 18px; border-radius: 50%; transform: translate(-50%, -50%); cursor: grab; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+        .pt.p1 { background: var(--coral); }
+        .pt.p2 { background: var(--teal); }
+        .demo { height: 68px; position: relative; background: #eef2f6; border-radius: 12px; overflow: hidden; margin-top: 12px; }
+        .demo .dot { position: absolute; top: 50%; width: 42px; height: 42px; margin-top: -21px; left: 12px; border-radius: 12px; background: linear-gradient(135deg, var(--coral), var(--teal)); }
+        .code { font-family: 'JetBrains Mono', monospace; font-size: .86rem; background: var(--dark); color: #e6edf3; border-radius: 12px; padding: 14px; word-break: break-all; margin-top: 12px; }
+        .ptv { font-family: 'JetBrains Mono', monospace; font-size: .85rem; color: var(--gray); margin-top: 10px; text-align: center; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Cubic <span>Bézier</span></h1>
+        <p class="lead">Seret titik merah dan hijau untuk membentuk kurva percepatan, lalu salin <code>cubic-bezier()</code>-nya.</p>
+
+        <div class="panel">
+            <div class="grid3d">
+                <div>
+                    <div class="canvas" id="canvas">
+                        <canvas class="curve" id="curve" width="600" height="600"></canvas>
+                        <div class="pt p1" id="p1"></div>
+                        <div class="pt p2" id="p2"></div>
+                    </div>
+                    <div class="ptv" id="ptv">cubic-bezier(0.42, 0, 0.58, 1)</div>
+                </div>
+                <div>
+                    <div class="demo"><div class="dot" id="dot"></div></div>
+                    <div class="row" style="margin-top:14px">
+                        <button class="primary" id="play">▶️ Putar animasi</button>
+                        <button id="copy">Salin CSS</button>
+                    </div>
+                    <div class="row" style="margin-top:10px; flex-wrap:wrap">
+                        <label class="pill" data-p="0.25,0.1,0.25,1">ease</label>
+                        <label class="pill active" data-p="0.42,0,0.58,1">ease-in-out</label>
+                        <label class="pill" data-p="0.42,0,1,1">ease-in</label>
+                        <label class="pill" data-p="0,0,0.58,1">ease-out</label>
+                        <label class="pill" data-p="0.68,-0.55,0.27,1.55">back</label>
+                    </div>
+                    <div class="code" id="code"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const canvas = el('canvas');
+            const ctx = el('curve').getContext('2d');
+            // Titik kontrol (koordinat 0..1, y dibalik untuk layar).
+            let p = [0.42, 0, 0.58, 1];
+
+            const toPx = (x, y) => [x * canvas.clientWidth, (1 - y) * canvas.clientHeight];
+
+            function draw() {
+                const w = canvas.clientWidth, h = canvas.clientHeight;
+                ctx.clearRect(0, 0, 600, 600);
+                ctx.save();
+                ctx.setTransform(600 / w, 0, 0, 600 / h, 0, 0);
+
+                // Kisi
+                ctx.strokeStyle = '#e6eaee'; ctx.lineWidth = 1;
+                for (let i = 1; i < 10; i++) {
+                    const x = w * i / 10, y = h * i / 10;
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+                }
+                const [x0, y0] = [0, h], [x3, y3] = [w, 0];
+                const [x1, y1] = toPx(p[0], p[1]);
+                const [x2, y2] = toPx(p[2], p[3]);
+
+                // Garis pengarah
+                ctx.strokeStyle = 'rgba(107,114,128,.5)'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x3, y3); ctx.lineTo(x2, y2); ctx.stroke();
+
+                // Kurva
+                ctx.strokeStyle = '#292f36'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(x0, y0);
+                ctx.bezierCurveTo(x1, y1, x2, y2, x3, y3); ctx.stroke();
+                ctx.restore();
+
+                // Posisi titik HTML
+                el('p1').style.left = (p[0] * 100) + '%';
+                el('p1').style.top = ((1 - p[1]) * 100) + '%';
+                el('p2').style.left = (p[2] * 100) + '%';
+                el('p2').style.top = ((1 - p[3]) * 100) + '%';
+
+                const css = `cubic-bezier(${p.map((n) => Math.round(n * 100) / 100).join(', ')})`;
+                el('ptv').textContent = css;
+                el('code').textContent = 'transition-timing-function: ' + css + ';';
+                el('dot').style.transition = 'left .9s ' + css;
+            }
+
+            // Seret titik kontrol.
+            function drag(which) {
+                const move = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+                    const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+                    let x = Math.max(0, Math.min(1, cx / rect.width));
+                    let y = Math.max(0, Math.min(1, 1 - cy / rect.height));
+                    x = Math.round(x * 100) / 100; y = Math.round(y * 100) / 100;
+                    if (which === 1) { p[0] = x; p[1] = y; } else { p[2] = x; p[3] = y; }
+                    draw();
+                };
+                const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('touchmove', move); document.removeEventListener('touchend', up); };
+                document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+                document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', up);
+            }
+            el('p1').addEventListener('mousedown', (e) => { e.preventDefault(); drag(1); });
+            el('p1').addEventListener('touchstart', (e) => { e.preventDefault(); drag(1); });
+            el('p2').addEventListener('mousedown', (e) => { e.preventDefault(); drag(2); });
+            el('p2').addEventListener('touchstart', (e) => { e.preventDefault(); drag(2); });
+
+            document.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => {
+                p = b.dataset.p.split(',').map(Number);
+                document.querySelectorAll('[data-p]').forEach((x) => x.classList.toggle('active', x === b));
+                draw();
+            }));
+
+            el('play').addEventListener('click', () => {
+                const dot = el('dot');
+                dot.style.left = '12px';
+                dot.offsetWidth;
+                dot.style.left = 'calc(100% - 54px)';
+            });
+            el('copy').addEventListener('click', () => { navigator.clipboard.writeText(el('code').textContent); el('copy').textContent = 'Tersalin!'; setTimeout(() => el('copy').textContent = 'Salin CSS', 1200); });
+
+            draw();
+            window.addEventListener('resize', draw);
+        })();
+    </script>
+</body>
+
+</html>

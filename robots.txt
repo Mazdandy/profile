@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Panel admin & berkas internal tidak perlu diindeks.
+Disallow: /admin.php
+Disallow: /pulse.php
+Disallow: /lib/
+Disallow: /cron/
+Disallow: /schema.sql
+
+Sitemap: https://loveonthe.cloud/sitemap.php

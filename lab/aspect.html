@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Rasio Aspek — Lab</title>
+    <meta name="description" content="Hitung rasio aspek dari lebar dan tinggi, sederhanakan rasio, dan tentukan dimensi baru yang proporsional.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/aspect.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .big { font-family: 'Poppins', sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--coral); }
+        .stage { display: flex; align-items: center; justify-content: center; background: #eef2f6; border-radius: 14px; padding: 30px; min-height: 220px; }
+        .preview { background: linear-gradient(135deg, var(--coral), var(--teal)); border-radius: 10px; max-width: 100%; max-height: 260px; }
+        table.dim { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: .85rem; margin-top: 10px; }
+        table.dim th, table.dim td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--soft); }
+        table.dim th { color: var(--gray); font-size: .72rem; text-transform: uppercase; letter-spacing: .4px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Rasio <span>Aspek</span></h1>
+        <p class="lead">Tentukan rasio dari dimensi apa pun, lalu hitung ukuran lain yang proporsional.</p>
+
+        <div class="panel">
+            <div class="grid2">
+                <div>
+                    <label class="field" for="w">Lebar</label>
+                    <input type="number" id="w" value="1920" class="mono" min="1">
+                </div>
+                <div>
+                    <label class="field" for="h">Tinggi</label>
+                    <input type="number" id="h" value="1080" class="mono" min="1">
+                </div>
+            </div>
+            <div class="row" style="margin-top:14px; flex-wrap:wrap">
+                <label class="pill" data-r="1920,1080">16:9</label>
+                <label class="pill" data-r="1080,1080">1:1</label>
+                <label class="pill" data-r="1080,1350">4:5</label>
+                <label class="pill" data-r="1080,1920">9:16</label>
+                <label class="pill" data-r="1920,1080">2:1</label>
+                <label class="pill" data-r="1200,628">1.91:1</label>
+            </div>
+            <p class="big" id="ratio" style="margin-top:16px">16:9</p>
+            <p class="meta" id="decimal"></p>
+            <p class="meta" id="css"></p>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Pratinjau</h2>
+            <div class="stage"><div class="preview" id="preview"></div></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Dimensi proporsional</h2>
+            <div class="grid2">
+                <div>
+                    <label class="field" for="targetW">Jika lebar =</label>
+                    <input type="number" id="targetW" class="mono" placeholder="mis. 800">
+                </div>
+                <div>
+                    <label class="field" for="targetH">Jika tinggi =</label>
+                    <input type="number" id="targetH" class="mono" placeholder="mis. 450">
+                </div>
+            </div>
+            <table class="dim"><tbody id="dimBody"></tbody></table>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+            function current() {
+                const w = parseFloat(el('w').value), h = parseFloat(el('h').value);
+                if (!(w > 0) || !(h > 0)) return null;
+                return [w, h];
+            }
+
+            function render() {
+                const dim = current();
+                if (!dim) { el('ratio').textContent = '—'; el('decimal').textContent = ''; el('css').textContent = ''; el('preview').style.width = '0'; return; }
+                const [w, h] = dim;
+                const g = gcd(Math.round(w), Math.round(h));
+                const rw = Math.round(w) / g, rh = Math.round(h) / g;
+                const ratioStr = rw <= 40 && rh <= 40 ? `${rw}:${rh}` : `${(w / h).toFixed(3)}:1`;
+                el('ratio').textContent = ratioStr;
+                el('decimal').textContent = `≈ ${(w / h).toFixed(4)} : 1`;
+                el('css').textContent = `CSS: aspect-ratio: ${rw} / ${rh};`;
+
+                // Pratinjau
+                const maxW = 420, maxH = 260;
+                let pw = w, ph = h;
+                const scale = Math.min(maxW / w, maxH / h, 1);
+                el('preview').style.width = (w * scale) + 'px';
+                el('preview').style.height = (h * scale) + 'px';
+
+                // Hitung target
+                const rows = [];
+                const tw = parseFloat(el('targetW').value);
+                const th = parseFloat(el('targetH').value);
+                if (tw > 0) rows.push([`lebar ${tw}`, `${tw} × ${(tw * h / w).toFixed(1)}`]);
+                if (th > 0) rows.push([`tinggi ${th}`, `${(th * w / h).toFixed(1)} × ${th}`]);
+                el('dimBody').innerHTML = rows.length
+                    ? rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')
+                    : '<tr><td colspan="2" style="color:var(--gray)">Isi salah satu kolom target.</td></tr>';
+            }
+
+            el('w').addEventListener('input', render);
+            el('h').addEventListener('input', render);
+            el('targetW').addEventListener('input', () => { el('targetH').value = ''; render(); });
+            el('targetH').addEventListener('input', () => { el('targetW').value = ''; render(); });
+            document.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => {
+                const [w, h] = b.dataset.r.split(',');
+                el('w').value = w; el('h').value = h; render();
+            }));
+            render();
+        })();
+    </script>
+</body>
+
+</html>

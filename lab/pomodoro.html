@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timer Fokus — Lab</title>
+    <meta name="description" content="Timer Pomodoro dan stopwatch dengan pencatat putaran (lap), berjalan penuh di peramban Anda.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/pomodoro.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+        .tabs .pill { border-radius: 12px 12px 0 0; border-bottom: none; }
+        .clock { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 2px; }
+        .ring { position: relative; width: 232px; height: 232px; }
+        .ring svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+        .ring circle { fill: none; stroke-width: 12; stroke-linecap: round; }
+        .ring .track { stroke: #eef1f4; }
+        .ring .prog { stroke: var(--coral); transition: stroke-dashoffset .3s linear, stroke .3s; }
+        .clock.readonly .ring .prog { stroke: var(--teal); }
+        .ring .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .ring .time { font-family: 'Poppins', sans-serif; font-size: 2.9rem; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+        .ring .mode { font-size: .76rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gray); font-weight: 700; margin-top: 6px; }
+        .dots { display: flex; gap: 7px; margin-top: 12px; }
+        .dots i { width: 11px; height: 11px; border-radius: 50%; background: #e6eaee; }
+        .dots i.on { background: var(--coral); }
+        .controls { display: flex; gap: 10px; margin-top: 18px; justify-content: center; flex-wrap: wrap; }
+        .settings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 6px; }
+        .laps { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .88rem; }
+        .laps th, .laps td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef1f4; }
+        .laps th { color: var(--gray); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .5px; }
+        .laps td.mono { font-family: 'JetBrains Mono', monospace; }
+        .hidden { display: none; }
+        @media (max-width: 560px) { .settings { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Timer <span>Fokus</span></h1>
+        <p class="lead">Kelola waktu kerja dengan teknik Pomodoro, atau ukur durasi apa pun memakai stopwatch
+            beserta putarannya.</p>
+
+        <div class="panel">
+            <div class="tabs">
+                <button class="pill active" id="tabPomo">Pomodoro</button>
+                <button class="pill" id="tabStop">Stopwatch</button>
+            </div>
+
+            <!-- Pomodoro -->
+            <section id="viewPomo">
+                <div class="clock">
+                    <div class="ring">
+                        <svg viewBox="0 0 200 200">
+                            <circle class="track" cx="100" cy="100" r="88"></circle>
+                            <circle class="prog" id="ringProg" cx="100" cy="100" r="88" stroke-dasharray="552.92" stroke-dashoffset="0"></circle>
+                        </svg>
+                        <div class="center">
+                            <div class="time" id="pTime">25:00</div>
+                            <div class="mode" id="pMode">Fokus</div>
+                        </div>
+                    </div>
+                    <div class="dots" id="pDots"></div>
+                </div>
+                <div class="controls">
+                    <button class="primary" id="pStart">▶ Mulai</button>
+                    <button id="pReset">Reset</button>
+                    <button id="pSkip">Lewati</button>
+                </div>
+            </section>
+
+            <!-- Stopwatch -->
+            <section id="viewStop" class="hidden">
+                <div class="clock readonly">
+                    <div class="ring">
+                        <svg viewBox="0 0 200 200">
+                            <circle class="track" cx="100" cy="100" r="88"></circle>
+                            <circle class="prog" id="sRing" cx="100" cy="100" r="88" stroke-dasharray="552.92" stroke-dashoffset="0"></circle>
+                        </svg>
+                        <div class="center">
+                            <div class="time" id="sTime">00:00.0</div>
+                            <div class="mode">Stopwatch</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <button class="primary" id="sStart">▶ Mulai</button>
+                    <button id="sLap">Catat putaran</button>
+                    <button id="sReset">Reset</button>
+                </div>
+                <table class="laps">
+                    <thead><tr><th>#</th><th>Putaran</th><th>Total</th></tr></thead>
+                    <tbody id="sLaps"></tbody>
+                </table>
+            </section>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Pengaturan Pomodoro</h2>
+            <div class="settings">
+                <div><label class="field" for="setWork">Fokus (menit)</label><input type="number" id="setWork" min="1" max="120" value="25"></div>
+                <div><label class="field" for="setShort">Istirahat pendek</label><input type="number" id="setShort" min="1" max="60" value="5"></div>
+                <div><label class="field" for="setLong">Istirahat panjang</label><input type="number" id="setLong" min="1" max="90" value="15"></div>
+                <div><label class="field" for="setRounds">Fokus per sesi</label><input type="number" id="setRounds" min="2" max="12" value="4"></div>
+            </div>
+            <div class="row" style="margin-top:14px">
+                <button id="applySet" class="primary">Terapkan</button>
+                <span class="meta" id="setHint">Istirahat panjang diberikan setelah beberapa sesi fokus.</span>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Selesai!</div>
+
+    <script>
+        (function () {
+            const C = 552.92; // keliling lingkaran r=88
+            const toastEl = document.getElementById('toast');
+            let toastTimer = null;
+            function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200); }
+
+            let audioCtx = null;
+            function beep(times) {
+                try {
+                    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    for (let i = 0; i < times; i++) {
+                        const t = audioCtx.currentTime + i * 0.32;
+                        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                        o.type = 'sine'; o.frequency.value = 880;
+                        g.gain.setValueAtTime(0.0001, t);
+                        g.gain.exponentialRampToValueAtTime(0.45, t + 0.01);
+                        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+                        o.connect(g).connect(audioCtx.destination);
+                        o.start(t); o.stop(t + 0.24);
+                    }
+                } catch (e) { /* audio tidak tersedia */ }
+            }
+
+            function mmss(ms) {
+                ms = Math.max(0, ms);
+                const s = Math.ceil(ms / 1000);
+                return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+            }
+            function swTime(ms) {
+                const t = Math.floor(ms / 100);
+                const cs = t % 10, s = Math.floor(t / 10) % 60, m = Math.floor(t / 600) % 60, h = Math.floor(t / 36000);
+                const base = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + cs;
+                return h > 0 ? String(h).padStart(2, '0') + ':' + base : base;
+            }
+
+            // ── Pomodoro ────────────────────────────────────────────────────
+            const settings = { work: 25, short: 5, long: 15, rounds: 4 };
+            const LABEL = { work: 'Fokus', short: 'Istirahat pendek', long: 'Istirahat panjang' };
+            let pMode = 'work', pRunning = false, pRemain = settings.work * 60000, pEnd = 0, pCycle = 0;
+
+            const pTime = document.getElementById('pTime');
+            const pModEl = document.getElementById('pMode');
+            const pStart = document.getElementById('pStart');
+            const pDots = document.getElementById('pDots');
+            const pRing = document.getElementById('ringProg');
+
+            function modeMs(m) { return settings[m] * 60000; }
+
+            function renderPomo() {
+                pTime.textContent = mmss(pRemain);
+                pModEl.textContent = LABEL[pMode];
+                const total = modeMs(pMode);
+                const frac = total > 0 ? 1 - (pRemain / total) : 0;
+                pRing.setAttribute('stroke-dashoffset', String(C * (1 - frac)));
+                pRing.style.stroke = pMode === 'work' ? 'var(--coral)' : 'var(--teal)';
+                pStart.textContent = pRunning ? '❚❚ Jeda' : '▶ Mulai';
+                const inCycle = pCycle % settings.rounds;
+                pDots.innerHTML = Array.from({ length: settings.rounds }, (_, i) => `<i class="${i < inCycle ? 'on' : ''}"></i>`).join('');
+            }
+
+            function pAdvance() {
+                if (pMode === 'work') {
+                    pCycle++;
+                    pMode = (pCycle % settings.rounds === 0) ? 'long' : 'short';
+                    beep(2);
+                } else {
+                    pMode = 'work';
+                    beep(3);
+                }
+                pRemain = modeMs(pMode);
+                pEnd = performance.now() + pRemain;
+                toast(LABEL[pMode] + ' dimulai');
+                renderPomo();
+            }
+
+            pStart.addEventListener('click', () => {
+                if (pRunning) {
+                    pRunning = false;
+                    pRemain = Math.max(0, pEnd - performance.now());
+                } else {
+                    pRunning = true;
+                    pEnd = performance.now() + pRemain;
+                }
+                renderPomo();
+            });
+            document.getElementById('pReset').addEventListener('click', () => {
+                pRunning = false; pCycle = 0; pMode = 'work'; pRemain = modeMs('work'); renderPomo();
+            });
+            document.getElementById('pSkip').addEventListener('click', () => { pAdvance(); });
+
+            document.getElementById('applySet').addEventListener('click', () => {
+                settings.work = Math.max(1, Math.min(120, Number(document.getElementById('setWork').value) || 25));
+                settings.short = Math.max(1, Math.min(60, Number(document.getElementById('setShort').value) || 5));
+                settings.long = Math.max(1, Math.min(90, Number(document.getElementById('setLong').value) || 15));
+                settings.rounds = Math.max(2, Math.min(12, Number(document.getElementById('setRounds').value) || 4));
+                pRunning = false; pCycle = 0; pMode = 'work'; pRemain = modeMs('work');
+                renderPomo();
+                toast('Pengaturan diterapkan');
+            });
+
+            // ── Stopwatch ───────────────────────────────────────────────────
+            let sRunning = false, sElapsed = 0, sStart = 0, laps = [];
+
+            const sTime = document.getElementById('sTime');
+            const sStartBtn = document.getElementById('sStart');
+            const sLapsEl = document.getElementById('sLaps');
+            const sRing = document.getElementById('sRing');
+
+            function renderStop() {
+                sTime.textContent = swTime(sElapsed);
+                sStartBtn.textContent = sRunning ? '❚❚ Jeda' : '▶ Mulai';
+                // satu putaran ring = 60 detik
+                const frac = (sElapsed % 60000) / 60000;
+                sRing.setAttribute('stroke-dashoffset', String(C * (1 - frac)));
+            }
+
+            sStartBtn.addEventListener('click', () => {
+                if (sRunning) { sElapsed += performance.now() - sStart; sRunning = false; }
+                else { sStart = performance.now(); sRunning = true; }
+                renderStop();
+            });
+            document.getElementById('sLap').addEventListener('click', () => {
+                if (!sRunning) return;
+                const total = sElapsed + (performance.now() - sStart);
+                const prev = laps.length ? laps[laps.length - 1].total : 0;
+                laps.push({ n: laps.length + 1, lap: total - prev, total });
+                sLapsEl.innerHTML = laps.map((l) => `<tr><td>${l.n}</td><td class="mono">${swTime(l.lap)}</td><td class="mono">${swTime(l.total)}</td></tr>`).join('') + sLapsEl.innerHTML;
+            });
+            document.getElementById('sReset').addEventListener('click', () => {
+                sRunning = false; sElapsed = 0; laps = []; sLapsEl.innerHTML = ''; renderStop();
+            });
+
+            // ── Loop bersama ────────────────────────────────────────────────
+            setInterval(() => {
+                if (pRunning) {
+                    pRemain = pEnd - performance.now();
+                    if (pRemain <= 0) { pAdvance(); } else { renderPomo(); }
+                }
+                if (sRunning) { sElapsed += performance.now() - sStart; sStart = performance.now(); renderStop(); }
+            }, 100);
+
+            // ── Tab ─────────────────────────────────────────────────────────
+            const viewPomo = document.getElementById('viewPomo');
+            const viewStop = document.getElementById('viewStop');
+            const tabPomo = document.getElementById('tabPomo');
+            const tabStop = document.getElementById('tabStop');
+            tabPomo.addEventListener('click', () => { viewPomo.classList.remove('hidden'); viewStop.classList.add('hidden'); tabPomo.classList.add('active'); tabStop.classList.remove('active'); });
+            tabStop.addEventListener('click', () => { viewStop.classList.remove('hidden'); viewPomo.classList.add('hidden'); tabStop.classList.add('active'); tabPomo.classList.remove('active'); });
+
+            renderPomo();
+            renderStop();
+        })();
+    </script>
+</body>
+
+</html>

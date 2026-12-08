@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layar Tetap Terjaga — Lab</title>
+    <meta name="description" content="Cegah layar meredup atau terkunci saat membaca, memasak, atau presentasi memakai Screen Wake Lock API.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/nosleep.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .status { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+        .clock { text-align: center; font-family: 'JetBrains Mono', monospace; font-size: clamp(2.6rem, 12vw, 4.4rem); font-weight: 600; letter-spacing: -2px; line-height: 1; }
+        .clock .sec { color: var(--coral); }
+        .subclock { text-align: center; color: var(--gray); font-size: .9rem; margin-top: 8px; }
+        .switch { display: block; width: 100%; max-width: 420px; margin: 22px auto 0; padding: 20px; font: 700 1.1rem 'Poppins', sans-serif; color: #fff; background: var(--dark); border: none; border-radius: 16px; cursor: pointer; transition: background .15s; }
+        .switch.on { background: var(--teal); }
+        .switch:hover { filter: brightness(1.08); }
+        .warn { background: #fff6e6; border-left: 4px solid #e6a817; padding: 12px 14px; border-radius: 8px; font-size: .88rem; margin-top: 14px; }
+        .info { font-size: .9rem; color: var(--gray); }
+        .info b { color: var(--dark); }
+        .kv { display: grid; grid-template-columns: 150px 1fr; gap: 8px 14px; font-size: .9rem; }
+        .kv .key { color: var(--gray); }
+        @media (max-width: 560px) { .kv { grid-template-columns: 1fr; gap: 2px 0; } .kv .key { margin-top: 8px; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Layar Tetap <span>Terjaga</span></h1>
+        <p class="lead">Cegah layar meredup atau terkunci otomatis — berguna saat membaca resep, mengikuti pola
+            rajut, atau menampilkan sesuatu di meja.</p>
+
+        <div class="panel">
+            <div class="status">
+                <span id="chip" class="chip warn">Tidak aktif</span>
+            </div>
+            <div class="clock" id="clock">--:--<span class="sec">:--</span></div>
+            <div class="subclock" id="sub">Tekan tombol di bawah untuk memulai.</div>
+
+            <button class="switch" id="toggle">Aktifkan</button>
+
+            <div class="row" style="justify-content:center; margin-top:16px">
+                <span class="meta">Durasi</span>
+                <select id="dur" style="width:auto">
+                    <option value="0" selected>Tanpa batas</option>
+                    <option value="5">5 menit</option>
+                    <option value="15">15 menit</option>
+                    <option value="30">30 menit</option>
+                    <option value="60">60 menit</option>
+                </select>
+                <span class="meta" id="remain"></span>
+            </div>
+
+            <div id="warnBox"></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Cara kerjanya</h2>
+            <div class="kv">
+                <span class="key">API</span><span>Screen Wake Lock (<code>navigator.wakeLock</code>)</span>
+                <span class="key">Dukungan</span><span id="support">memeriksa…</span>
+                <span class="key">Syarat</span><span>Halaman harus dibuka melalui HTTPS (atau localhost).</span>
+                <span class="key">Privasi</span><span>Tidak ada data yang dikirim; semuanya berjalan di peramban Anda.</span>
+            </div>
+            <p class="info" style="margin-top:14px">Wake Lock otomatis dilepas saat tab disembunyikan. Halaman ini akan
+                memintanya kembali begitu Anda membuka tab ini lagi.</p>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const chip = document.getElementById('chip');
+            const clockEl = document.getElementById('clock');
+            const subEl = document.getElementById('sub');
+            const toggle = document.getElementById('toggle');
+            const durSel = document.getElementById('dur');
+            const remainEl = document.getElementById('remain');
+            const warnBox = document.getElementById('warnBox');
+            const supportEl = document.getElementById('support');
+
+            const supported = 'wakeLock' in navigator && !!navigator.wakeLock;
+
+            let lock = null;
+            let active = false;
+            let startAt = 0;
+            let limitMs = 0;
+
+            supportEl.textContent = supported
+                ? 'Didukung di peramban ini.'
+                : 'Tidak didukung di peramban ini.';
+
+            if (!supported) {
+                warnBox.innerHTML = '<div class="warn">Peramban ini belum mendukung Screen Wake Lock. Coba Chrome/Edge di Android atau desktop, atau Safari 16.4+ di iPhone. Sebagai gantinya, perbesar durasi kunci layar di pengaturan perangkat Anda.</div>';
+            }
+
+            function renderClock() {
+                const d = new Date();
+                const hh = String(d.getHours()).padStart(2, '0');
+                const mm = String(d.getMinutes()).padStart(2, '0');
+                const ss = String(d.getSeconds()).padStart(2, '0');
+                clockEl.innerHTML = hh + ':' + mm + '<span class="sec">:' + ss + '</span>';
+            }
+
+            function renderState() {
+                if (active) {
+                    chip.className = 'chip ok';
+                    chip.textContent = 'Layar terjaga';
+                    toggle.classList.add('on');
+                    toggle.textContent = 'Matikan';
+                } else {
+                    chip.className = 'chip warn';
+                    chip.textContent = 'Tidak aktif';
+                    toggle.classList.remove('on');
+                    toggle.textContent = 'Aktifkan';
+                    remainEl.textContent = '';
+                    subEl.textContent = 'Tekan tombol di bawah untuk memulai.';
+                }
+            }
+
+            async function acquire() {
+                if (!supported) return false;
+                try {
+                    lock = await navigator.wakeLock.request('screen');
+                    // Sistem dapat melepas lock sendiri (mis. baterai lemah).
+                    lock.addEventListener('release', () => { lock = null; });
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function release() {
+                if (lock) { lock.release().catch(() => {}); lock = null; }
+            }
+
+            async function enable() {
+                active = true;
+                startAt = Date.now();
+                limitMs = Number(durSel.value) * 60000;
+                const ok = await acquire();
+                if (!ok && supported) {
+                    warnBox.innerHTML = '<div class="warn">Permintaan ditolak peramban. Pastikan halaman dibuka lewat HTTPS dan tab sedang aktif.</div>';
+                }
+                renderState();
+            }
+
+            async function disable() {
+                active = false;
+                release();
+                renderState();
+            }
+
+            toggle.addEventListener('click', () => { active ? disable() : enable(); });
+
+            // Ambil ulang lock ketika tab kembali terlihat.
+            document.addEventListener('visibilitychange', async () => {
+                if (active && document.visibilityState === 'visible') {
+                    const ok = await acquire();
+                    if (!ok) warnBox.innerHTML = '<div class="warn">Gagal meminta ulang Wake Lock saat tab dibuka kembali.</div>';
+                }
+            });
+
+            setInterval(() => {
+                renderClock();
+                if (!active) return;
+                const elapsed = Date.now() - startAt;
+                if (limitMs > 0) {
+                    const left = limitMs - elapsed;
+                    if (left <= 0) { disable(); subEl.textContent = 'Durasi selesai — layar boleh tidur kembali.'; return; }
+                    remainEl.textContent = 'sisa ' + Math.ceil(left / 60000) + ' menit';
+                }
+                subEl.textContent = 'Aktif sejak ' + new Date(startAt).toLocaleTimeString('id-ID') + ' · ' + Math.floor(elapsed / 60000) + ' menit berjalan';
+            }, 1000);
+
+            renderClock();
+            renderState();
+        })();
+    </script>
+</body>
+
+</html>

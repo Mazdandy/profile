@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisis Teks — Lab</title>
+    <meta name="description" content="Hitung jumlah kata, kalimat, dan paragraf, perkirakan waktu baca, serta temukan kata yang paling sering muncul.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/wordcount.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .freq { margin-top: 6px; }
+        .freq .item { display: grid; grid-template-columns: 130px 1fr 52px; gap: 10px; align-items: center; padding: 5px 0; }
+        .freq .w { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .freq .bar { height: 9px; border-radius: 20px; background: #eef1f4; overflow: hidden; }
+        .freq .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--coral)); }
+        .freq .n { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: .85rem; color: var(--gray); }
+        .readrow { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
+        .readrow .meta b { color: var(--dark); }
+        @media (max-width: 480px) { .freq .item { grid-template-columns: 96px 1fr 40px; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Analisis <span>Teks</span></h1>
+        <p class="lead">Tempel tulisan Anda untuk melihat statistiknya: jumlah kata, kalimat, perkiraan waktu baca,
+            sampai daftar kata yang paling sering dipakai.</p>
+
+        <div class="panel">
+            <label class="field" for="text">Teks</label>
+            <textarea id="text" style="min-height:220px" placeholder="Tempel atau ketik teks di sini…"></textarea>
+            <div class="row" style="margin-top:12px">
+                <button id="copy">Salin teks</button>
+                <button id="clear">Bersihkan</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Statistik</h2>
+            <div class="grid4">
+                <div class="stat"><div class="k">Kata</div><div class="v" id="sWords">0</div></div>
+                <div class="stat"><div class="k">Karakter</div><div class="v" id="sChars">0</div></div>
+                <div class="stat"><div class="k">Tanpa spasi</div><div class="v" id="sNoSpace">0</div></div>
+                <div class="stat"><div class="k">Kalimat</div><div class="v" id="sSent">0</div></div>
+                <div class="stat"><div class="k">Paragraf</div><div class="v" id="sPara">0</div></div>
+                <div class="stat"><div class="k">Baris</div><div class="v" id="sLines">0</div></div>
+                <div class="stat"><div class="k">Kata unik</div><div class="v" id="sUnique">0</div></div>
+                <div class="stat"><div class="k">Kata terpanjang</div><div class="v" id="sLongest" style="font-size:.95rem">—</div></div>
+            </div>
+            <div class="readrow">
+                <span class="meta">⏱️ Waktu baca (200 kpm): <b id="readTime">0 detik</b></span>
+                <span class="meta">🗣️ Waktu bicara (130 kpm): <b id="speakTime">0 detik</b></span>
+                <span class="meta">📖 Rata-rata kata/kalimat: <b id="avgSent">0</b></span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Kata tersering</h2>
+            <p class="meta">Kata umum (stopword) diabaikan agar yang menonjol adalah kata bermakna.</p>
+            <div class="freq" id="freq"></div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const textEl = document.getElementById('text');
+            const toastEl = document.getElementById('toast');
+            let toastTimer = null;
+            function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500); }
+
+            // Stopword gabungan Indonesia + Inggris secukupnya.
+            const STOP = new Set(('dan yang di ke dari untuk pada dengan ini itu atau juga karena sebagai dalam adalah akan sudah tidak bisa ada oleh ' +
+                'the a an of to in for on with is are was were be been this that it or and as at by not have has had ' +
+                'i you he she they we me my your his her its our their').split(/\s+/));
+
+            function fmtDur(sec) {
+                sec = Math.round(sec);
+                if (sec < 60) return sec + ' detik';
+                const m = Math.floor(sec / 60), s = sec % 60;
+                if (m < 60) return m + ' menit' + (s ? ' ' + s + ' detik' : '');
+                const h = Math.floor(m / 60);
+                return h + ' jam ' + (m % 60) + ' menit';
+            }
+
+            function analyze() {
+                const raw = textEl.value;
+                const trimmed = raw.trim();
+
+                const words = trimmed ? trimmed.split(/\s+/).filter(Boolean) : [];
+                document.getElementById('sWords').textContent = words.length.toLocaleString('id-ID');
+                document.getElementById('sChars').textContent = raw.length.toLocaleString('id-ID');
+                document.getElementById('sNoSpace').textContent = raw.replace(/\s/g, '').length.toLocaleString('id-ID');
+                document.getElementById('sLines').textContent = raw ? raw.split('\n').length.toLocaleString('id-ID') : '0';
+
+                const sentences = trimmed ? (trimmed.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || []).filter((s) => s.trim()).length : 0;
+                document.getElementById('sSent').textContent = sentences.toLocaleString('id-ID');
+
+                const paras = trimmed ? trimmed.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).length : 0;
+                document.getElementById('sPara').textContent = paras.toLocaleString('id-ID');
+
+                document.getElementById('readTime').textContent = fmtDur(words.length / 200 * 60);
+                document.getElementById('speakTime').textContent = fmtDur(words.length / 130 * 60);
+                document.getElementById('avgSent').textContent = sentences ? (words.length / sentences).toFixed(1) : '0';
+
+                // Frekuensi kata.
+                const freq = new Map();
+                let longest = '';
+                words.forEach((w) => {
+                    const clean = w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+                    if (clean.length > longest.length) longest = w;
+                    if (clean.length < 3 || STOP.has(clean) || /^\d+$/.test(clean)) return;
+                    freq.set(clean, (freq.get(clean) || 0) + 1);
+                });
+
+                document.getElementById('sUnique').textContent = freq.size.toLocaleString('id-ID');
+                document.getElementById('sLongest').textContent = longest || '—';
+
+                const top = Array.from(freq.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12);
+                const max = top.length ? top[0][1] : 1;
+                document.getElementById('freq').innerHTML = top.length
+                    ? top.map(([w, n]) => `<div class="item"><span class="w">${escHtml(w)}</span><span class="bar"><i style="width:${(n / max * 100).toFixed(0)}%"></i></span><span class="n">${n}</span></div>`).join('')
+                    : '<p class="meta">Belum ada kata yang bisa dianalisis.</p>';
+            }
+
+            function escHtml(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+            let deb = null;
+            textEl.addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(analyze, 150); });
+            document.getElementById('clear').addEventListener('click', () => { textEl.value = ''; analyze(); });
+            document.getElementById('copy').addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(textEl.value); toast('Teks tersalin'); } catch (e) { toast('Tak bisa menyalin'); }
+            });
+
+            textEl.value = 'Menulis adalah cara berpikir di atas kertas. Semakin sering menulis, semakin jernih pula gagasan yang ingin disampaikan kepada pembaca.';
+            analyze();
+        })();
+    </script>
+</body>
+
+</html>

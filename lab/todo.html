@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Tugas — Lab</title>
+    <meta name="description" content="Daftar tugas sederhana yang tersimpan di peramban: tambah, tandai selesai, saring, dan hapus.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/todo.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .addrow { display: flex; gap: 10px; }
+        .addrow input { flex: 1; }
+        ul.tasks { list-style: none; margin-top: 14px; }
+        ul.tasks li { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--soft); }
+        ul.tasks li.done .txt { text-decoration: line-through; color: var(--gray); }
+        ul.tasks .txt { flex: 1; word-break: break-word; }
+        ul.tasks input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--teal); cursor: pointer; }
+        ul.tasks .rm { color: var(--coral); cursor: pointer; font-weight: 700; opacity: .6; }
+        ul.tasks .rm:hover { opacity: 1; }
+        .filters { display: flex; gap: 6px; margin-top: 14px; align-items: center; }
+        .stat { margin-left: auto; color: var(--gray); font-size: .85rem; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Daftar <span>Tugas</span></h1>
+        <p class="lead">Tugas tersimpan di peramban Anda. Tidak ada akun, tidak ada sinkronisasi — murni lokal.</p>
+
+        <div class="panel">
+            <div class="addrow">
+                <input type="text" id="newtask" placeholder="Tugas baru…" autocomplete="off">
+                <button class="primary" id="add">Tambah</button>
+            </div>
+            <div class="filters">
+                <button class="pill active" data-f="all">Semua</button>
+                <button class="pill" data-f="active">Aktif</button>
+                <button class="pill" data-f="done">Selesai</button>
+                <button id="clearDone" style="margin-left:8px">Hapus selesai</button>
+                <span class="stat" id="stat"></span>
+            </div>
+            <ul class="tasks" id="tasks"></ul>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const KEY = 'lab.todo';
+            let tasks = [];
+            try { tasks = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { tasks = []; }
+            let filter = 'all';
+
+            const save = () => localStorage.setItem(KEY, JSON.stringify(tasks));
+            const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+            function render() {
+                const list = filter === 'active' ? tasks.filter((t) => !t.done) : filter === 'done' ? tasks.filter((t) => t.done) : tasks;
+                el('tasks').innerHTML = list.length ? list.map((t) => `
+                    <li class="${t.done ? 'done' : ''}">
+                        <input type="checkbox" data-toggle="${t.id}" ${t.done ? 'checked' : ''}>
+                        <span class="txt">${esc(t.text)}</span>
+                        <span class="rm" data-rm="${t.id}">✕</span>
+                    </li>`).join('') : '<li style="justify-content:center; color:var(--gray)">Tidak ada tugas di sini.</li>';
+
+                el('tasks').querySelectorAll('[data-toggle]').forEach((c) => c.addEventListener('change', () => {
+                    const t = tasks.find((x) => x.id === c.dataset.toggle);
+                    t.done = c.checked; save(); render();
+                }));
+                el('tasks').querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => {
+                    tasks = tasks.filter((x) => x.id !== b.dataset.rm); save(); render();
+                }));
+
+                const done = tasks.filter((t) => t.done).length;
+                el('stat').textContent = `${tasks.length - done} aktif · ${done} selesai`;
+            }
+
+            function add() {
+                const v = el('newtask').value.trim();
+                if (!v) return;
+                tasks.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text: v, done: false });
+                el('newtask').value = ''; save(); render();
+            }
+
+            el('add').addEventListener('click', add);
+            el('newtask').addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+            document.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
+                filter = b.dataset.f;
+                document.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('active', x === b));
+                render();
+            }));
+            el('clearDone').addEventListener('click', () => { tasks = tasks.filter((t) => !t.done); save(); render(); });
+
+            render();
+        })();
+    </script>
+</body>
+
+</html>

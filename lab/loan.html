@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Pinjaman — Lab</title>
+    <meta name="description" content="Hitung angsuran bulanan pinjaman, total bunga, dan lihat tabel amortisasi lengkap dari pokok, bunga, dan tenor.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/loan.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .table-scroll { margin-top: 16px; max-height: 420px; overflow: auto; border: 2px solid var(--soft); border-radius: 13px; }
+        table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: .84rem; }
+        th, td { padding: 9px 12px; text-align: right; white-space: nowrap; }
+        th { position: sticky; top: 0; background: #fbfcfd; text-align: right; font-weight: 600; color: var(--gray); font-size: .72rem; text-transform: uppercase; letter-spacing: .4px; border-bottom: 2px solid var(--soft); }
+        td:first-child, th:first-child { text-align: left; }
+        tbody tr:nth-child(even) { background: #fbfcfd; }
+        tbody tr:hover { background: rgba(78, 205, 196, .08); }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Kalkulator <span>Pinjaman</span></h1>
+        <p class="lead">Hitung angsuran bulanan, total bunga, dan telusuri tabel amortisasi dari pokok, suku bunga, dan tenor.</p>
+
+        <div class="panel">
+            <div class="grid3">
+                <div><label class="field" for="principal">Pokok pinjaman</label><input type="number" id="principal" value="100000000" min="0" step="1000000"></div>
+                <div><label class="field" for="rate">Bunga per tahun (%)</label><input type="number" id="rate" value="9" min="0" step="0.1"></div>
+                <div><label class="field" for="months">Tenor (bulan)</label><input type="number" id="months" value="36" min="1" step="1"></div>
+            </div>
+            <div class="grid3" style="margin-top:16px">
+                <div class="stat"><div class="k">Angsuran / bulan</div><div class="v" id="sPay">—</div></div>
+                <div class="stat"><div class="k">Total bunga</div><div class="v" id="sInterest">—</div></div>
+                <div class="stat"><div class="k">Total bayar</div><div class="v" id="sTotal">—</div></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Tabel amortisasi</h2>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bln</th>
+                            <th>Angsuran</th>
+                            <th>Bunga</th>
+                            <th>Pokok</th>
+                            <th>Sisa pinjaman</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const rp = (n) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n));
+
+            function compute() {
+                const P = Math.max(0, Number(document.getElementById('principal').value) || 0);
+                const annual = Math.max(0, Number(document.getElementById('rate').value) || 0);
+                const n = Math.max(1, Math.round(Number(document.getElementById('months').value) || 1));
+                const r = annual / 100 / 12;
+
+                // Angsuran tetap; bila bunga 0 pakai pembagian sederhana.
+                const pay = r === 0 ? P / n : (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+
+                const rows = document.getElementById('rows');
+                rows.innerHTML = '';
+
+                let balance = P, totalInterest = 0;
+                const frag = document.createDocumentFragment();
+                for (let i = 1; i <= n; i++) {
+                    const interest = balance * r;
+                    let principal = pay - interest;
+                    if (i === n) principal = balance; // pastikan sisa tepat nol di akhir
+                    balance = Math.max(0, balance - principal);
+                    totalInterest += interest;
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${i}</td><td>${rp(pay)}</td><td>${rp(interest)}</td><td>${rp(principal)}</td><td>${rp(balance)}</td>`;
+                    frag.appendChild(tr);
+                }
+                rows.appendChild(frag);
+
+                document.getElementById('sPay').textContent = rp(pay);
+                document.getElementById('sInterest').textContent = rp(totalInterest);
+                document.getElementById('sTotal').textContent = rp(P + totalInterest);
+            }
+
+            ['principal', 'rate', 'months'].forEach((id) => document.getElementById(id).addEventListener('input', compute));
+            compute();
+        })();
+    </script>
+</body>
+
+</html>

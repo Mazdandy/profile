@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengurai URL — Lab</title>
+    <meta name="description" content="Bongkar URL menjadi bagian-bagiannya: protokol, host, port, path, hash, dan tabel parameter query.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/urlparse.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .out-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: center; margin-top: 8px; }
+        .out-row .lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .4px; color: var(--gray); font-weight: 700; }
+        .out-row .val { font-family: 'JetBrains Mono', monospace; background: #fbfcfd; border: 2px solid var(--soft); border-radius: 10px; padding: 8px 12px; word-break: break-all; min-height: 38px; }
+        table.q { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: .85rem; margin-top: 8px; }
+        table.q th, table.q td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--soft); word-break: break-all; }
+        table.q th { color: var(--gray); font-size: .72rem; text-transform: uppercase; letter-spacing: .4px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Pengurai <span>URL</span></h1>
+        <p class="lead">Tempel sebuah URL, lihat setiap bagiannya dan daftar parameter query yang sudah didekode.</p>
+
+        <div class="panel">
+            <label class="field" for="url">URL</label>
+            <input type="text" id="url" class="mono" spellcheck="false" autocomplete="off"
+                value="https://loveonthe.cloud/lab/index.php?kategori=teknologi&cari=kode%20morse&halaman=2#hasil">
+            <p class="meta" id="status" style="margin-top:10px"></p>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Bagian-bagian</h2>
+            <div class="out-row"><span class="lbl">Protokol</span><span class="val" id="oProtocol"></span></div>
+            <div class="out-row"><span class="lbl">Host</span><span class="val" id="oHost"></span></div>
+            <div class="out-row"><span class="lbl">Port</span><span class="val" id="oPort"></span></div>
+            <div class="out-row"><span class="lbl">Path</span><span class="val" id="oPath"></span></div>
+            <div class="out-row"><span class="lbl">Hash</span><span class="val" id="oHash"></span></div>
+            <div class="out-row"><span class="lbl">Origin</span><span class="val" id="oOrigin"></span></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Parameter query</h2>
+            <div id="qWrap"><p class="meta">Tidak ada parameter.</p></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+
+            function render() {
+                const raw = el('url').value.trim();
+                const set = (id, v) => el(id).textContent = v || '';
+                if (!raw) { ['oProtocol', 'oHost', 'oPort', 'oPath', 'oHash', 'oOrigin'].forEach((id) => set(id, '')); el('qWrap').innerHTML = '<p class="meta">Tidak ada parameter.</p>'; el('status').textContent = ''; return; }
+
+                let u;
+                try { u = new URL(raw); }
+                catch (e) { el('status').textContent = 'URL tidak sah. Sertakan protokol, mis. https://…'; el('status').style.color = '#b23333'; ['oProtocol', 'oHost', 'oPort', 'oPath', 'oHash', 'oOrigin'].forEach((id) => set(id, '')); el('qWrap').innerHTML = '<p class="meta">—</p>'; return; }
+                el('status').textContent = '';
+                set('oProtocol', u.protocol.replace(':', ''));
+                set('oHost', u.hostname);
+                set('oPort', u.port || '(bawaan)');
+                set('oPath', decodeURIComponent(u.pathname));
+                set('oHash', u.hash);
+                set('oOrigin', u.origin);
+
+                const qWrap = el('qWrap');
+                const params = [...u.searchParams.entries()];
+                if (!params.length) { qWrap.innerHTML = '<p class="meta">Tidak ada parameter.</p>'; return; }
+                const rows = params.map(([k, v]) => `<tr><td>${esc(decodeURIComponent(k))}</td><td>${esc(decodeURIComponent(v))}</td></tr>`).join('');
+                qWrap.innerHTML = `<table class="q"><thead><tr><th>Kunci</th><th>Nilai</th></tr></thead><tbody>${rows}</tbody></table>`;
+            }
+
+            function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+            el('url').addEventListener('input', render);
+            render();
+        })();
+    </script>
+</body>
+
+</html>

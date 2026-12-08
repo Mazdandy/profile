@@ -1,0 +1,79 @@
+/* Gaya bersama untuk eksperimen di folder lab/.
+   Tiap halaman cukup menautkan berkas ini lalu menambahkan gaya khasnya sendiri. */
+
+:root {
+    --coral: #ff6b6b;
+    --teal: #4ecdc4;
+    --dark: #292f36;
+    --gray: #6b7280;
+    --line: #e6eaee;
+    --soft: #eef1f4;
+    --bg: #f7f9fb;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body { font-family: 'Inter', -apple-system, sans-serif; color: var(--dark); background: var(--bg); line-height: 1.6; }
+a { color: inherit; text-decoration: none; }
+
+.topbar { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; max-width: 1000px; margin: 0 auto; }
+.logo { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.1rem; }
+.topbar a.back { font-size: .9rem; color: var(--gray); font-weight: 500; }
+.topbar a.back:hover { color: var(--coral); }
+
+.wrap { max-width: 1000px; margin: 0 auto; padding: 8px 24px 80px; }
+h1 { font-family: 'Poppins', sans-serif; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.12; }
+h1 span { color: var(--coral); }
+.lead { color: var(--gray); margin-top: 10px; max-width: 660px; }
+
+.panel { background: #fff; border-radius: 18px; padding: 22px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 18px 40px rgba(41, 47, 54, .07); margin-top: 22px; }
+.panel h2 { font-family: 'Poppins', sans-serif; font-size: 1.05rem; margin-bottom: 14px; }
+.panel h2.tight { margin-bottom: 8px; }
+
+label.field { display: block; font-size: .74rem; text-transform: uppercase; letter-spacing: .5px; color: var(--gray); font-weight: 600; margin-bottom: 5px; }
+
+input, select, textarea { font: inherit; color: var(--dark); border: 2px solid var(--line); border-radius: 11px; background: #fbfcfd; padding: 11px 13px; width: 100%; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--teal); }
+textarea { min-height: 150px; resize: vertical; font: 14px/1.6 'JetBrains Mono', ui-monospace, monospace; }
+input[type=range] { padding: 0; border: none; background: none; accent-color: var(--coral); }
+input[type=checkbox] { width: auto; accent-color: var(--teal); }
+input[type=number] { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.meta { font-size: .85rem; color: var(--gray); }
+
+button { font: inherit; font-weight: 600; cursor: pointer; border: none; border-radius: 11px; padding: 11px 18px; background: var(--soft); color: var(--dark); transition: background .12s, transform .06s; }
+button:hover { background: #e3e8ed; }
+button:active { transform: scale(.98); }
+button.primary { background: var(--coral); color: #fff; }
+button.primary:hover { box-shadow: 0 10px 22px rgba(255, 107, 107, .3); }
+button.on { background: var(--teal); color: #fff; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+.stat { background: #fbfcfd; border: 2px solid var(--soft); border-radius: 13px; padding: 12px 14px; text-align: center; }
+.stat .k { font-size: .72rem; text-transform: uppercase; letter-spacing: .5px; color: var(--gray); font-weight: 600; }
+.stat .v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600; font-size: 1.15rem; margin-top: 3px; word-break: break-word; }
+
+.chip { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; padding: 4px 11px; border-radius: 20px; }
+.chip.ok { background: #eafff4; color: #0a7a4a; }
+.chip.warn { background: #fff6e6; color: #a86b00; }
+.chip.bad { background: #ffe9e9; color: #b23333; }
+.chip.teal { background: rgba(78, 205, 196, .14); color: #2f9e96; }
+
+.pill { font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; padding: 7px 14px; border-radius: 20px; border: 1px solid rgba(78, 205, 196, .4); background: rgba(78, 205, 196, .08); color: #2f9e96; transition: background .15s; }
+.pill:hover { background: rgba(78, 205, 196, .2); }
+.pill.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px); background: var(--dark); color: #fff; padding: 12px 22px; border-radius: 30px; font-size: .9rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.foot { max-width: 1000px; margin: 0 auto; padding: 0 24px 60px; color: var(--gray); font-size: .85rem; }
+
+@media (max-width: 640px) {
+    .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
+}

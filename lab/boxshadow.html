@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Box Shadow — Lab</title>
+    <meta name="description" content="Rancang bayangan CSS box-shadow secara visual dengan penggeser offset, blur, sebaran, warna, dan opsi inset.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/boxshadow.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .stage { display: flex; align-items: center; justify-content: center; background: #eef2f6; border-radius: 14px; padding: 48px 24px; margin-bottom: 18px; }
+        .box { width: 160px; height: 160px; background: #fff; border-radius: 14px; }
+        .ctl { display: grid; grid-template-columns: 90px 1fr 64px; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .ctl label { font-size: .82rem; color: var(--gray); font-weight: 600; }
+        .ctl .n { font-family: 'JetBrains Mono', monospace; font-size: .85rem; text-align: right; }
+        input[type=range] { width: 100%; accent-color: var(--teal); }
+        .code { font-family: 'JetBrains Mono', monospace; font-size: .86rem; background: var(--dark); color: #e6edf3; border-radius: 12px; padding: 14px; word-break: break-all; margin-top: 6px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Box <span>Shadow</span></h1>
+        <p class="lead">Atur bayangan, lihat pratinjau langsung, lalu salin CSS-nya.</p>
+
+        <div class="panel">
+            <div class="stage"><div class="box" id="preview"></div></div>
+            <div class="ctl"><label>Geser X</label><input type="range" id="x" min="-50" max="50" value="6"><span class="n" id="xv">6px</span></div>
+            <div class="ctl"><label>Geser Y</label><input type="range" id="y" min="-50" max="50" value="10"><span class="n" id="yv">10px</span></div>
+            <div class="ctl"><label>Blur</label><input type="range" id="blur" min="0" max="100" value="24"><span class="n" id="blurv">24px</span></div>
+            <div class="ctl"><label>Sebar</label><input type="range" id="spread" min="-30" max="30" value="0"><span class="n" id="spreadv">0px</span></div>
+            <div class="ctl"><label>Opasitas</label><input type="range" id="alpha" min="0" max="100" value="18"><span class="n" id="alphav">18%</span></div>
+            <div class="ctl" style="grid-template-columns:90px 1fr">
+                <label>Warna</label>
+                <input type="color" id="color" value="#292f36" style="width:60px;height:38px;border:none;background:none;cursor:pointer">
+            </div>
+            <div class="row" style="margin-top:8px">
+                <label class="pill"><input type="checkbox" id="inset" style="margin-right:6px">Inset</label>
+                <button class="primary" id="copy">Salin CSS</button>
+            </div>
+            <div class="code" id="code"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const ids = ['x', 'y', 'blur', 'spread', 'alpha', 'color', 'inset'];
+
+            function hexToRgba(hex, a) {
+                const n = parseInt(hex.slice(1), 16);
+                return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${(a / 100).toFixed(2)})`;
+            }
+
+            function render() {
+                el('xv').textContent = el('x').value + 'px';
+                el('yv').textContent = el('y').value + 'px';
+                el('blurv').textContent = el('blur').value + 'px';
+                el('spreadv').textContent = el('spread').value + 'px';
+                el('alphav').textContent = el('alpha').value + '%';
+
+                const shadow = `${el('inset').checked ? 'inset ' : ''}${el('x').value}px ${el('y').value}px ${el('blur').value}px ${el('spread').value}px ${hexToRgba(el('color').value, +el('alpha').value)}`;
+                el('preview').style.boxShadow = shadow;
+                el('code').textContent = 'box-shadow: ' + shadow + ';';
+            }
+
+            ids.forEach((id) => { el(id).addEventListener('input', render); el(id).addEventListener('change', render); });
+            el('copy').addEventListener('click', () => {
+                navigator.clipboard.writeText('box-shadow: ' + el('preview').style.boxShadow + ';');
+                el('copy').textContent = 'Tersalin!';
+                setTimeout(() => el('copy').textContent = 'Salin CSS', 1200);
+            });
+            render();
+        })();
+    </script>
+</body>
+
+</html>

@@ -4,8 +4,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CV Reviewer | QA Engineer Portfolio</title>
-  <meta name="description" content="Get instant, structured feedback on your CV. Our rule-based engine scores your resume across 6 key dimensions and provides actionable improvement tips.">
+  <title>Mazdandy | CV Reviewer</title>
+  <meta name="description" content="Get AI-powered feedback on your CV. Gemini scores your resume across 6 key dimensions and provides detailed, actionable improvement tips.">
+  <link rel="canonical" href="https://loveonthe.cloud/cv-reviewer.html">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://loveonthe.cloud/cv-reviewer.html">
+  <meta property="og:title" content="Mazdandy | CV Reviewer">
+  <meta property="og:description" content="Get AI-powered feedback on your CV. Gemini scores your resume across 6 key dimensions and provides detailed, actionable improvement tips.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
@@ -25,14 +30,14 @@
   <!-- Navbar -->
   <nav class="navbar">
     <div class="container">
-      <a href="index.html" class="logo">✨ Portfolio</a>
+      <a href="portfolio.html" class="logo">✨ Mazdandy</a>
       <ul class="nav-links">
-        <li><a href="index.html#about">About</a></li>
-        <li><a href="index.html#work">Work</a></li>
-        <li><a href="index.html#skills">Skills</a></li>
+        <li><a href="portfolio.html#about">About</a></li>
         <li><a href="cv-reviewer.html" class="nav-active">CV Reviewer</a></li>
-        <li><a href="login.html">Login</a></li>
-        <li><a href="index.html#contact" class="btn btn-primary">Contact</a></li>
+        <li><a href="tiktok-downloader.html">TikTok Downloader</a></li>
+        <li><a href="index.php">Blog</a></li>
+        <li><a href="lab/index.php">Lab</a></li>
+        <li><a href="portfolio.html#contact" class="btn btn-primary">Contact</a></li>
       </ul>
     </div>
   </nav>
@@ -42,9 +47,9 @@
     <header class="cvr-hero">
       <div class="container">
         <div class="cvr-hero-inner">
-          <span class="cvr-badge">✦ Free &amp; Instant</span>
+          <span class="cvr-badge">✦ Free &amp; AI-Powered</span>
           <h1 class="cvr-hero-title">
-            <span class="word" style="animation-delay:0.1s">AI-Style</span>
+            <span class="word" style="animation-delay:0.1s">AI-Powered</span>
             <span class="word highlight" style="animation-delay:0.3s">CV</span>
             <span class="word highlight" style="animation-delay:0.5s">Reviewer</span>
           </h1>
@@ -61,8 +66,8 @@
             </div>
             <div class="cvr-stat-divider"></div>
             <div class="cvr-stat">
-              <span class="cvr-stat-value">0s</span>
-              <span class="cvr-stat-label">Wait Time</span>
+              <span class="cvr-stat-value">AI</span>
+              <span class="cvr-stat-label">Powered Review</span>
             </div>
           </div>
         </div>
@@ -120,9 +125,18 @@
             </div>
           </div>
 
-          <!-- Demo Prefill -->
+          <!-- Demo Prefill + Result Language -->
           <div class="cvr-demo-row">
             <button id="btn-demo" class="cvr-demo-btn">Try with sample CV</button>
+            <label class="cvr-lang" for="lang-select">
+              <span class="cvr-lang-label">Result language</span>
+              <select id="lang-select" class="cvr-lang-select" aria-label="Result language">
+                <option value="en" selected>English</option>
+                <option value="id">Bahasa Indonesia</option>
+                <option value="es">Español</option>
+                <option value="zh">中文</option>
+              </select>
+            </label>
           </div>
 
           <!-- Analyze Button -->
@@ -208,7 +222,7 @@
   <!-- Footer -->
   <footer class="footer">
     <div class="container">
-      <p>© 2021 Dwi Fajar Dandy Saputra. Made with 💖</p>
+      <p>© <span id="footer-year">2026</span> Dwi Fajar Dandy Saputra. Made with 💖</p>
     </div>
   </footer>
 

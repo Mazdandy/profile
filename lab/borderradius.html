@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Border Radius — Lab</title>
+    <meta name="description" content="Rancang lengkung sudut CSS border-radius untuk keempat sudut secara visual, lalu salin nilainya.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/borderradius.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .stage { display: flex; align-items: center; justify-content: center; background: #eef2f6; border-radius: 14px; padding: 40px 24px; margin-bottom: 18px; }
+        .box { width: 200px; height: 200px; background: linear-gradient(135deg, var(--coral), var(--teal)); }
+        .ctl { display: grid; grid-template-columns: 120px 1fr 64px; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .ctl label { font-size: .82rem; color: var(--gray); font-weight: 600; }
+        .ctl .n { font-family: 'JetBrains Mono', monospace; font-size: .85rem; text-align: right; }
+        input[type=range] { width: 100%; accent-color: var(--teal); }
+        .code { font-family: 'JetBrains Mono', monospace; font-size: .86rem; background: var(--dark); color: #e6edf3; border-radius: 12px; padding: 14px; word-break: break-all; margin-top: 6px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Border <span>Radius</span></h1>
+        <p class="lead">Atur lengkung tiap sudut, lihat pratinjau, lalu salin CSS-nya.</p>
+
+        <div class="panel">
+            <div class="stage"><div class="box" id="preview"></div></div>
+            <div class="ctl"><label>Kiri atas</label><input type="range" id="tl" min="0" max="150" value="24"><span class="n" id="tlv"></span></div>
+            <div class="ctl"><label>Kanan atas</label><input type="range" id="tr" min="0" max="150" value="24"><span class="n" id="trv"></span></div>
+            <div class="ctl"><label>Kanan bawah</label><input type="range" id="br" min="0" max="150" value="24"><span class="n" id="brv"></span></div>
+            <div class="ctl"><label>Kiri bawah</label><input type="range" id="bl" min="0" max="150" value="24"><span class="n" id="blv"></span></div>
+            <div class="row" style="margin-top:8px">
+                <label class="pill active" data-preset="0,0,0,0">Siku</label>
+                <label class="pill" data-preset="150,150,150,150">Bulat</label>
+                <label class="pill" data-preset="24,24,24,24">Lembut</label>
+                <label class="pill" data-preset="50,10,50,10">Daun</label>
+                <label class="pill" data-preset="100,10,100,10">Kapsul</label>
+            </div>
+            <div class="row" style="margin-top:8px"><button class="primary" id="copy">Salin CSS</button></div>
+            <div class="code" id="code"></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const el = (id) => document.getElementById(id);
+            const sides = ['tl', 'tr', 'br', 'bl'];
+
+            function render() {
+                const v = sides.map((s) => el(s).value + 'px');
+                sides.forEach((s) => el(s + 'v').textContent = el(s).value + 'px');
+                el('preview').style.borderRadius = v.join(' ');
+                // Ringkas bila keempatnya sama.
+                const uniq = new Set(v);
+                const cssVal = uniq.size === 1 ? v[0] : v.join(' ');
+                el('code').textContent = 'border-radius: ' + cssVal + ';';
+            }
+
+            sides.forEach((s) => el(s).addEventListener('input', render));
+            document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+                const vals = b.dataset.preset.split(',');
+                sides.forEach((s, i) => el(s).value = vals[i]);
+                document.querySelectorAll('[data-preset]').forEach((x) => x.classList.toggle('active', x === b));
+                render();
+            }));
+            el('copy').addEventListener('click', () => {
+                navigator.clipboard.writeText(el('code').textContent);
+                el('copy').textContent = 'Tersalin!';
+                setTimeout(() => el('copy').textContent = 'Salin CSS', 1200);
+            });
+            render();
+        })();
+    </script>
+</body>
+
+</html>

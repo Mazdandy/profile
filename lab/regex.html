@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regex Forge — Lab</title>
+    <meta name="description" content="Uji pola regular expression langsung: sorot hasil, tampilkan grup, gunakan pola siap pakai.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/regex.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --coral: #ff6b6b; --teal: #4ecdc4; --dark: #292f36; --gray: #6b7280; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: var(--dark); background: #f7f9fb; line-height: 1.6; }
+        a { color: inherit; text-decoration: none; }
+        .topbar { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; max-width: 960px; margin: 0 auto; }
+        .logo { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.1rem; }
+        .topbar a.back { font-size: .9rem; color: var(--gray); font-weight: 500; }
+        .topbar a.back:hover { color: var(--coral); }
+        .wrap { max-width: 960px; margin: 0 auto; padding: 8px 24px 80px; }
+        h1 { font-family: 'Poppins', sans-serif; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.12; }
+        h1 span { color: var(--teal); }
+        .lead { color: var(--gray); margin-top: 10px; max-width: 620px; }
+        .panel { background: #fff; border-radius: 18px; padding: 22px; border: 2px solid rgba(78, 205, 196, .18); box-shadow: 0 18px 40px rgba(41, 47, 54, .07); margin-top: 22px; }
+        .panel h2 { font-family: 'Poppins', sans-serif; font-size: 1.05rem; margin-bottom: 12px; }
+        .pattern-row { display: flex; align-items: center; gap: 0; border: 2px solid #e6eaee; border-radius: 12px; overflow: hidden; background: #fbfcfd; }
+        .pattern-row:focus-within { border-color: var(--teal); }
+        .pattern-row .slash { padding: 0 10px; color: var(--gray); font-family: 'JetBrains Mono', monospace; }
+        #pattern { flex: 1; border: none; background: transparent; padding: 13px 2px; font: 15px 'JetBrains Mono', monospace; min-width: 0; }
+        #pattern:focus { outline: none; }
+        #flags { border: none; background: transparent; padding: 13px 12px 13px 6px; font: 15px 'JetBrains Mono', monospace; color: var(--teal); font-weight: 600; width: 64px; }
+        #flags:focus { outline: none; }
+        textarea { width: 100%; min-height: 130px; resize: vertical; padding: 14px; font: 14px/1.6 'JetBrains Mono', monospace; border: 2px solid #e6eaee; border-radius: 12px; background: #fbfcfd; }
+        textarea:focus { outline: none; border-color: var(--teal); }
+        .flags-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: .86rem; }
+        .flags-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+        .flags-row input { accent-color: var(--teal); width: 16px; height: 16px; }
+        .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .preset { font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(78, 205, 196, .4); background: rgba(78, 205, 196, .08); color: #2f9e96; transition: background .15s; }
+        .preset:hover { background: rgba(78, 205, 196, .2); }
+        .preview { white-space: pre-wrap; word-break: break-word; font: 14px/1.7 'JetBrains Mono', monospace; background: #fbfcfd; border: 2px solid #e6eaee; border-radius: 12px; padding: 14px; min-height: 60px; }
+        mark { background: rgba(255, 107, 107, .28); border-radius: 3px; padding: 1px 2px; color: inherit; }
+        .count { font-size: .85rem; color: var(--gray); margin-bottom: 10px; }
+        .count strong { color: var(--dark); }
+        .error { color: #d64545; font-weight: 600; font-size: .88rem; margin-top: 12px; }
+        .mtable { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .84rem; }
+        .mtable th, .mtable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef1f4; vertical-align: top; }
+        .mtable th { color: var(--gray); font-weight: 600; font-size: .76rem; text-transform: uppercase; letter-spacing: .5px; }
+        .mtable td.mono { font-family: 'JetBrains Mono', monospace; }
+        .mtable td.groups { color: #2f9e96; font-family: 'JetBrains Mono', monospace; }
+        .mono-badge { font-family: 'JetBrains Mono', monospace; font-size: .72rem; background: #eef1f4; padding: 2px 6px; border-radius: 6px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Regex <span>Forge</span></h1>
+        <p class="lead">Tempel pola dan teks, hasilnya tersorot seketika. Klik pola siap pakai di bawah
+            untuk mulai cepat.</p>
+
+        <div class="panel">
+            <div class="pattern-row">
+                <span class="slash">/</span>
+                <input id="pattern" type="text" placeholder="tulis pola di sini, mis. \b\d{3,}\b" spellcheck="false" autocomplete="off">
+                <span class="slash">/</span>
+                <input id="flags" type="text" value="gi" maxlength="4" title="flag: g i m s" spellcheck="false" autocomplete="off">
+            </div>
+
+            <div class="flags-row">
+                <label><input type="checkbox" id="f-g" checked> g <span style="color:var(--gray)">(semua)</span></label>
+                <label><input type="checkbox" id="f-i"> i <span style="color:var(--gray)">(abaikan besar/kecil)</span></label>
+                <label><input type="checkbox" id="f-m"> m <span style="color:var(--gray)">(multibaris)</span></label>
+                <label><input type="checkbox" id="f-s"> s <span style="color:var(--gray)">(titik = baris baru)</span></label>
+            </div>
+
+            <div class="presets" id="presets"></div>
+            <div id="error" class="error"></div>
+        </div>
+
+        <div class="panel">
+            <h2>Teks uji</h2>
+            <textarea id="text" spellcheck="false">Hubungi saya di dwi@loveonthe.cloud atau 0812-3456-7890.
+Situs https://loveonthe.cloud diluncurkan pada 2024-11-20.
+Server 192.168.1.1 memakai warna #ff6b6b sebagai aksen.</textarea>
+        </div>
+
+        <div class="panel">
+            <h2>Hasil sorotan</h2>
+            <div class="count" id="count">—</div>
+            <div class="preview" id="preview"></div>
+        </div>
+
+        <div class="panel">
+            <h2>Daftar kecocokan</h2>
+            <div id="matches"><p class="count">Belum ada kecocokan.</p></div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const P = {
+                pattern: document.getElementById('pattern'),
+                flags: document.getElementById('flags'),
+                text: document.getElementById('text'),
+                preview: document.getElementById('preview'),
+                count: document.getElementById('count'),
+                matches: document.getElementById('matches'),
+                error: document.getElementById('error'),
+                presets: document.getElementById('presets'),
+                fg: document.getElementById('f-g'),
+                fi: document.getElementById('f-i'),
+                fm: document.getElementById('f-m'),
+                fs: document.getElementById('f-s'),
+            };
+
+            const presets = [
+                { name: 'Email', pattern: '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}' },
+                { name: 'URL', pattern: 'https?:\\/\\/[^\\s]+' },
+                { name: 'Nomor HP ID', pattern: '(?:\\+62|62|0)8[1-9][0-9]{6,10}' },
+                { name: 'Tanggal', pattern: '\\d{4}-\\d{2}-\\d{2}' },
+                { name: 'IPv4', pattern: '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b' },
+                { name: 'Warna HEX', pattern: '#(?:[0-9a-fA-F]{3}){1,2}\\b' },
+                { name: 'Slug', pattern: '[a-z0-9]+(?:-[a-z0-9]+)+' },
+            ];
+
+            const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+            P.presets.innerHTML = presets.map((p) => `<button class="preset" data-p="${esc(p.pattern)}">${esc(p.name)}</button>`).join('');
+            P.presets.addEventListener('click', (e) => {
+                const btn = e.target.closest('.preset');
+                if (!btn) return;
+                P.pattern.value = btn.dataset.p;
+                run();
+            });
+
+            function syncFlags() {
+                P.flags.value = (P.fg.checked ? 'g' : '') + (P.fi.checked ? 'i' : '') + (P.fm.checked ? 'm' : '') + (P.fs.checked ? 's' : '');
+            }
+
+            function run() {
+                const src = P.pattern.value;
+                const text = P.text.value;
+
+                if (src === '') {
+                    P.error.textContent = '';
+                    P.preview.textContent = text;
+                    P.count.textContent = 'Masukkan pola untuk mulai.';
+                    P.matches.innerHTML = '<p class="count">Belum ada kecocokan.</p>';
+                    return;
+                }
+
+                let re;
+                try {
+                    re = new RegExp(src, P.flags.value);
+                } catch (err) {
+                    P.error.textContent = 'Pola tidak valid: ' + err.message;
+                    P.preview.textContent = text;
+                    P.count.textContent = '—';
+                    P.matches.innerHTML = '<p class="count">Belum ada kecocokan.</p>';
+                    return;
+                }
+                P.error.textContent = '';
+
+                const isGlobal = P.flags.value.includes('g');
+                const list = [];
+                let out = '';
+                let last = 0;
+                let m;
+                let guard = 0;
+
+                while ((m = re.exec(text)) !== null) {
+                    list.push({ index: m.index, full: m[0], groups: m.slice(1) });
+                    out += esc(text.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>';
+                    last = m.index + m[0].length;
+
+                    if (!isGlobal) break;
+                    if (m.index === re.lastIndex) re.lastIndex += 1; // hindari loop pada kecocokan kosong
+                    if (++guard > 5000) break;
+                }
+                out += esc(text.slice(last));
+
+                P.preview.innerHTML = out || esc(text);
+                P.count.innerHTML = `Ditemukan <strong>${list.length}</strong> kecocokan` + (isGlobal ? '' : ' (aktifkan flag <span class="mono-badge">g</span> untuk semua)');
+
+                if (!list.length) {
+                    P.matches.innerHTML = '<p class="count">Tidak ada yang cocok.</p>';
+                    return;
+                }
+
+                const rows = list.slice(0, 200).map((mm, i) => {
+                    const groups = mm.groups.length
+                        ? mm.groups.map((g, gi) => `<span title="grup ${gi + 1}">${g === undefined ? '—' : esc(g)}</span>`).join(' · ')
+                        : '<span style="color:var(--gray)">—</span>';
+                    return `<tr><td>${i + 1}</td><td class="mono">${mm.index}</td><td class="mono">${esc(mm.full) || '<em style="color:var(--gray)">(kosong)</em>'}</td><td class="groups">${groups}</td></tr>`;
+                }).join('');
+
+                P.matches.innerHTML = `<table class="mtable"><thead><tr><th>#</th><th>Posisi</th><th>Kecocokan</th><th>Grup</th></tr></thead><tbody>${rows}</tbody></table>`
+                    + (list.length > 200 ? '<p class="count" style="margin-top:10px">Menampilkan 200 kecocokan pertama.</p>' : '');
+            }
+
+            [P.fg, P.fi, P.fm, P.fs].forEach((box) => box.addEventListener('change', () => { syncFlags(); run(); }));
+            P.flags.addEventListener('input', () => {
+                const v = P.flags.value;
+                P.fg.checked = v.includes('g');
+                P.fi.checked = v.includes('i');
+                P.fm.checked = v.includes('m');
+                P.fs.checked = v.includes('s');
+                run();
+            });
+            P.pattern.addEventListener('input', run);
+            P.text.addEventListener('input', run);
+
+            P.pattern.value = '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}';
+            syncFlags();
+            run();
+        })();
+    </script>
+</body>
+
+</html>

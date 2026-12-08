@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Hash — Lab</title>
+    <meta name="description" content="Hitung nilai hash SHA-1, SHA-256, SHA-384, dan SHA-512 dari teks, plus HMAC-SHA-256 dengan kunci.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/hash.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .digest { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eef1f4; }
+        .digest:last-child { border-bottom: none; }
+        .digest .algo { width: 110px; font-weight: 700; font-size: .82rem; color: var(--gray); flex-shrink: 0; padding-top: 2px; }
+        .digest .hex { flex: 1; font: 12.5px/1.6 'JetBrains Mono', monospace; word-break: break-all; }
+        .digest .cp { flex-shrink: 0; padding: 6px 12px; font-size: .8rem; }
+        .warn { background: #fff6e6; border-left: 4px solid #e6a817; padding: 12px 14px; border-radius: 8px; font-size: .88rem; margin-bottom: 14px; }
+        .mismatch { color: #b23333; font-weight: 600; font-size: .86rem; margin-top: 8px; }
+        .match { color: #0a7a4a; font-weight: 600; font-size: .86rem; margin-top: 8px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Generator <span>Hash</span></h1>
+        <p class="lead">Hitung sidik jari kriptografis (hash) dari teks memakai Web Crypto bawaan peramban.
+            Tidak ada data yang dikirim ke mana pun.</p>
+
+        <div class="panel">
+            <div id="ctxWarn" class="warn" style="display:none"></div>
+
+            <label class="field" for="text">Teks</label>
+            <textarea id="text" style="min-height:150px" placeholder="Ketik atau tempel teks…"></textarea>
+
+            <div class="grid2" style="margin-top:14px">
+                <div>
+                    <label class="field" for="algo">Algoritma</label>
+                    <select id="algo">
+                        <option value="SHA-1">SHA-1</option>
+                        <option value="SHA-256" selected>SHA-256</option>
+                        <option value="SHA-384">SHA-384</option>
+                        <option value="SHA-512">SHA-512</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field" for="expected">Bandingkan dengan hash (opsional)</label>
+                    <input type="text" id="expected" placeholder="Tempel hash untuk dicocokkan">
+                </div>
+            </div>
+            <div id="cmp"></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Hasil</h2>
+            <div id="results"></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">HMAC-SHA-256</h2>
+            <p class="meta" style="margin-bottom:10px">HMAC memakai kunci rahasia, berguna untuk memverifikasi keaslian pesan.</p>
+            <label class="field" for="key">Kunci rahasia</label>
+            <input type="text" id="key" placeholder="Kunci rahasia">
+            <div class="digest" style="margin-top:12px">
+                <div class="algo">HMAC-256</div>
+                <div class="hex" id="hmacOut">—</div>
+                <button class="cp" data-target="hmacOut">Salin</button>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const textEl = document.getElementById('text');
+            const algoEl = document.getElementById('algo');
+            const expectedEl = document.getElementById('expected');
+            const resultsEl = document.getElementById('results');
+            const hmacOut = document.getElementById('hmacOut');
+            const keyEl = document.getElementById('key');
+            const cmpEl = document.getElementById('cmp');
+            const toastEl = document.getElementById('toast');
+            let toastTimer = null;
+            function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500); }
+
+            const ALGOS = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
+            const supported = !!(window.crypto && crypto.subtle);
+
+            if (!supported) {
+                const w = document.getElementById('ctxWarn');
+                w.style.display = 'block';
+                w.textContent = 'Fitur Web Crypto hanya tersedia pada halaman HTTPS atau localhost. Buka halaman ini melalui HTTPS agar hash dapat dihitung.';
+            }
+
+            const toHex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+            async function digest(algo, text) {
+                return toHex(await crypto.subtle.digest(algo, new TextEncoder().encode(text)));
+            }
+
+            async function hmac256(key, text) {
+                const ck = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+                const sig = await crypto.subtle.sign('HMAC', ck, new TextEncoder().encode(text));
+                return toHex(sig);
+            }
+
+            function renderRow(name, hex) {
+                return `<div class="digest"><div class="algo">${name}</div><div class="hex" id="row-${name.replace('-', '')}">${hex || '—'}</div><button class="cp" data-target="row-${name.replace('-', '')}">Salin</button></div>`;
+            }
+
+            async function update() {
+                if (!supported) { resultsEl.innerHTML = '<p class="meta">Tidak tersedia pada konteks ini.</p>'; return; }
+                const text = textEl.value;
+
+                // Hitung keempat algoritma sekaligus.
+                const hexes = await Promise.all(ALGOS.map((a) => digest(a, text)));
+                resultsEl.innerHTML = ALGOS.map((a, i) => renderRow(a, hexes[i])).join('');
+
+                // Bandingkan dengan hash yang diharapkan (untuk algoritma terpilih).
+                const sel = algoEl.value;
+                const selHex = hexes[ALGOS.indexOf(sel)];
+                const exp = expectedEl.value.trim().toLowerCase();
+                if (exp) {
+                    cmpEl.innerHTML = exp === selHex
+                        ? '<p class="match">✓ Cocok dengan hash ' + sel + '.</p>'
+                        : '<p class="mismatch">✕ Tidak cocok dengan hash ' + sel + '.</p>';
+                } else {
+                    cmpEl.innerHTML = '';
+                }
+
+                // HMAC
+                if (keyEl.value) {
+                    try { hmacOut.textContent = await hmac256(keyEl.value, text); }
+                    catch (e) { hmacOut.textContent = '—'; }
+                } else {
+                    hmacOut.textContent = '—';
+                }
+            }
+
+            resultsEl.addEventListener('click', async (e) => {
+                const b = e.target.closest('.cp');
+                if (!b) return;
+                const el = document.getElementById(b.dataset.target);
+                if (!el || el.textContent === '—') return;
+                try { await navigator.clipboard.writeText(el.textContent); toast('Tersalin'); } catch (e2) { toast('Tak bisa menyalin'); }
+            });
+            hmacOut.parentNode.querySelector('.cp').addEventListener('click', async () => {
+                if (hmacOut.textContent === '—') return;
+                try { await navigator.clipboard.writeText(hmacOut.textContent); toast('Tersalin'); } catch (e) { toast('Tak bisa menyalin'); }
+            });
+
+            let deb = null;
+            const schedule = () => { clearTimeout(deb); deb = setTimeout(update, 180); };
+            textEl.addEventListener('input', schedule);
+            algoEl.addEventListener('change', update);
+            expectedEl.addEventListener('input', schedule);
+            keyEl.addEventListener('input', schedule);
+
+            textEl.value = 'Halo, dunia!';
+            update();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembuat Gradasi — Lab</title>
+    <meta name="description" content="Rancang gradasi CSS linear, radial, atau conic, atur warna dan posisinya, lalu salin kodenya.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/gradient.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .preview { height: 220px; border-radius: 16px; border: 2px solid var(--line); background: #eee; }
+        .stops { margin-top: 8px; }
+        .stop { display: grid; grid-template-columns: 52px 1fr 120px 40px; gap: 10px; align-items: center; padding: 7px 0; }
+        .stop input[type=color] { width: 48px; height: 38px; border: none; background: none; padding: 0; cursor: pointer; }
+        .stop input[type=range] { width: 100%; }
+        .stop .pct { font-family: 'JetBrains Mono', monospace; font-size: .85rem; text-align: right; color: var(--gray); }
+        .stop button { padding: 8px 12px; }
+        .code { margin-top: 14px; font: 13px/1.7 'JetBrains Mono', monospace; background: var(--dark); color: #e8eaed; padding: 14px 16px; border-radius: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+        @media (max-width: 560px) { .stop { grid-template-columns: 46px 1fr 92px 36px; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Pembuat <span>Gradasi</span></h1>
+        <p class="lead">Susun gradasi CSS, atur warnanya, lalu salin kodenya langsung ke proyek Anda.</p>
+
+        <div class="panel">
+            <div class="preview" id="preview"></div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Pengaturan</h2>
+            <div class="grid3">
+                <div>
+                    <label class="field" for="type">Jenis</label>
+                    <select id="type">
+                        <option value="linear">Linear</option>
+                        <option value="radial">Radial</option>
+                        <option value="conic">Conic</option>
+                    </select>
+                </div>
+                <div id="angleWrap">
+                    <label class="field" for="angle">Sudut: <span id="angleVal" class="mono">90°</span></label>
+                    <input type="range" id="angle" min="0" max="360" value="90">
+                </div>
+                <div>
+                    <label class="field">&nbsp;</label>
+                    <button id="random" class="primary" style="width:100%">🎲 Gradasi acak</button>
+                </div>
+            </div>
+
+            <div class="stops" id="stops"></div>
+
+            <div class="row" style="margin-top:10px">
+                <button id="addStop">+ Tambah warna</button>
+                <button id="copy" class="primary">Salin CSS</button>
+            </div>
+
+            <div class="code" id="code"></div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const preview = document.getElementById('preview');
+            const stopsEl = document.getElementById('stops');
+            const typeSel = document.getElementById('type');
+            const angle = document.getElementById('angle');
+            const angleVal = document.getElementById('angleVal');
+            const angleWrap = document.getElementById('angleWrap');
+            const codeEl = document.getElementById('code');
+            const toastEl = document.getElementById('toast');
+            let toastTimer = null;
+            function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500); }
+
+            let stops = [
+                { color: '#ff6b6b', pos: 0 },
+                { color: '#4ecdc4', pos: 100 },
+            ];
+
+            function css() {
+                const parts = stops.slice().sort((a, b) => a.pos - b.pos).map((s) => `${s.color.toUpperCase()} ${s.pos}%`).join(', ');
+                if (typeSel.value === 'linear') return `linear-gradient(${angle.value}deg, ${parts})`;
+                if (typeSel.value === 'radial') return `radial-gradient(circle at 50% 50%, ${parts})`;
+                return `conic-gradient(from ${angle.value}deg, ${parts})`;
+            }
+
+            function render() {
+                const value = css();
+                preview.style.background = value;
+                codeEl.textContent = 'background: ' + value + ';';
+                angleWrap.style.visibility = typeSel.value === 'radial' ? 'hidden' : 'visible';
+            }
+
+            function renderStops() {
+                stopsEl.innerHTML = stops.map((s, i) => `
+                    <div class="stop" data-i="${i}">
+                        <input type="color" value="${s.color}">
+                        <input type="range" min="0" max="100" value="${s.pos}">
+                        <span class="pct">${s.pos}%</span>
+                        <button title="Hapus" ${stops.length <= 2 ? 'disabled' : ''}>✕</button>
+                    </div>`).join('');
+            }
+
+            stopsEl.addEventListener('input', (e) => {
+                const row = e.target.closest('.stop');
+                if (!row) return;
+                const i = Number(row.dataset.i);
+                if (e.target.type === 'color') stops[i].color = e.target.value;
+                else if (e.target.type === 'range') { stops[i].pos = Number(e.target.value); row.querySelector('.pct').textContent = e.target.value + '%'; }
+                render();
+            });
+            stopsEl.addEventListener('click', (e) => {
+                const row = e.target.closest('.stop');
+                if (!row || e.target.tagName !== 'BUTTON') return;
+                stops.splice(Number(row.dataset.i), 1);
+                renderStops();
+                render();
+            });
+
+            document.getElementById('addStop').addEventListener('click', () => {
+                const hue = Math.round(Math.random() * 360);
+                stops.push({ color: hslToHex(hue, 70, 55), pos: Math.round(Math.random() * 100) });
+                renderStops();
+                render();
+            });
+
+            function hslToHex(h, s, l) {
+                s /= 100; l /= 100;
+                const c = (1 - Math.abs(2 * l - 1)) * s;
+                const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+                const m = l - c / 2;
+                let r = 0, g = 0, b = 0;
+                if (h < 60) [r, g, b] = [c, x, 0];
+                else if (h < 120) [r, g, b] = [x, c, 0];
+                else if (h < 180) [r, g, b] = [0, c, x];
+                else if (h < 240) [r, g, b] = [0, x, c];
+                else if (h < 300) [r, g, b] = [x, 0, c];
+                else [r, g, b] = [c, 0, x];
+                return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+            }
+
+            document.getElementById('random').addEventListener('click', () => {
+                const base = Math.round(Math.random() * 360);
+                const count = 2 + Math.floor(Math.random() * 3);
+                stops = Array.from({ length: count }, (_, i) => ({
+                    color: hslToHex((base + i * (30 + Math.random() * 60)) % 360, 60 + Math.random() * 30, 45 + Math.random() * 25),
+                    pos: Math.round(i / (count - 1) * 100),
+                }));
+                angle.value = String(Math.floor(Math.random() * 360));
+                angleVal.textContent = angle.value + '°';
+                renderStops();
+                render();
+            });
+
+            typeSel.addEventListener('change', render);
+            angle.addEventListener('input', () => { angleVal.textContent = angle.value + '°'; render(); });
+            document.getElementById('copy').addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(codeEl.textContent); toast('CSS tersalin'); } catch (e) { toast('Tak bisa menyalin'); }
+            });
+
+            renderStops();
+            render();
+        })();
+    </script>
+</body>
+
+</html>

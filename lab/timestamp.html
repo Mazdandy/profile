@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konverter Waktu — Lab</title>
+    <meta name="description" content="Ubah Unix timestamp ke tanggal dan sebaliknya, lengkap dengan jam berjalan dan beberapa zona waktu.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/timestamp.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .now { text-align: center; padding: 8px 0; }
+        .now .big { font-family: 'JetBrains Mono', monospace; font-size: clamp(1.8rem, 8vw, 3rem); font-weight: 600; letter-spacing: -1px; }
+        .now .sub { color: var(--gray); font-size: .9rem; margin-top: 6px; }
+        .copyrow { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+        .copyrow .val { flex: 1; font: 13px 'JetBrains Mono', monospace; background: #fbfcfd; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; word-break: break-all; }
+        .copyrow button { padding: 8px 14px; font-size: .82rem; flex-shrink: 0; }
+        .unitseg { display: inline-flex; border: 2px solid var(--line); border-radius: 11px; overflow: hidden; vertical-align: middle; }
+        .unitseg button { border-radius: 0; padding: 9px 14px; background: #fff; }
+        .unitseg button.active { background: var(--teal); color: #fff; }
+        .stack > * + * { margin-top: 12px; }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Konverter <span>Waktu</span></h1>
+        <p class="lead">Alat bantu untuk bekerja dengan Unix timestamp: lihat jam sekarang, ubah angka ke tanggal
+            dan sebaliknya, di beberapa zona waktu.</p>
+
+        <div class="panel">
+            <h2 class="tight">Sekarang</h2>
+            <div class="now">
+                <div class="big" id="nowEpoch">—</div>
+                <div class="sub" id="nowHuman">—</div>
+            </div>
+            <div class="stack" style="margin-top:16px">
+                <div class="copyrow"><span class="meta" style="width:78px">Detik</span><span class="val" id="nowSec">—</span><button data-target="nowSec">Salin</button></div>
+                <div class="copyrow"><span class="meta" style="width:78px">Milidetik</span><span class="val" id="nowMs">—</span><button data-target="nowMs">Salin</button></div>
+                <div class="copyrow"><span class="meta" style="width:78px">ISO 8601</span><span class="val" id="nowIso">—</span><button data-target="nowIso">Salin</button></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Timestamp → Tanggal</h2>
+            <div class="row">
+                <input type="text" id="tsInput" class="mono" placeholder="mis. 1700000000" style="max-width:240px">
+                <div class="unitseg" id="unitSeg">
+                    <button class="active" data-u="s">Detik</button>
+                    <button data-u="ms">Milidetik</button>
+                </div>
+                <select id="tz" style="width:auto"></select>
+                <button id="useNow">Pakai sekarang</button>
+            </div>
+            <div class="stack" style="margin-top:14px">
+                <div class="stat" style="text-align:left"><div class="k">Waktu setempat (zona terpilih)</div><div class="v" id="tsLocal" style="font-size:1rem">—</div></div>
+                <div class="stat" style="text-align:left"><div class="k">UTC</div><div class="v" id="tsUtc" style="font-size:1rem">—</div></div>
+                <div class="stat" style="text-align:left"><div class="k">Relatif</div><div class="v" id="tsRel" style="font-size:1rem">—</div></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Tanggal → Timestamp</h2>
+            <div class="row">
+                <input type="datetime-local" id="dtInput" step="1" style="max-width:280px">
+                <button id="fillNow">Isi sekarang</button>
+            </div>
+            <div class="stack" style="margin-top:14px">
+                <div class="copyrow"><span class="meta" style="width:78px">Detik</span><span class="val" id="dtSec">—</span><button data-target="dtSec">Salin</button></div>
+                <div class="copyrow"><span class="meta" style="width:78px">Milidetik</span><span class="val" id="dtMs">—</span><button data-target="dtMs">Salin</button></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const ZONES = [
+                ['Asia/Jakarta', 'WIB — Jakarta'],
+                ['Asia/Makassar', 'WITA — Makassar'],
+                ['Asia/Jayapura', 'WIT — Jayapura'],
+                ['UTC', 'UTC'],
+                ['Asia/Singapore', 'Singapura'],
+                ['Asia/Tokyo', 'Tokyo'],
+                ['Europe/London', 'London'],
+                ['America/New_York', 'New York'],
+            ];
+
+            const toastEl = document.getElementById('toast');
+            let toastTimer = null;
+            function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500); }
+
+            let unit = 's';
+
+            const tzSel = document.getElementById('tz');
+            tzSel.innerHTML = ZONES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+
+            function full(ms, tz) {
+                if (!isFinite(ms)) return '—';
+                try { return new Intl.DateTimeFormat('id-ID', { timeZone: tz, dateStyle: 'full', timeStyle: 'long' }).format(new Date(ms)); }
+                catch (e) { return '—'; }
+            }
+
+            function relative(ms) {
+                if (!isFinite(ms)) return '—';
+                const diff = Date.now() - ms;
+                const a = Math.abs(diff);
+                const sec = 1000, min = 60000, hour = 3600000, day = 86400000, month = 2592000000, year = 31536000000;
+                let v, u;
+                if (a < sec) { v = Math.round(a); u = 'milidetik'; }
+                else if (a < min) { v = Math.round(a / sec); u = 'detik'; }
+                else if (a < hour) { v = Math.round(a / min); u = 'menit'; }
+                else if (a < day) { v = Math.round(a / hour); u = 'jam'; }
+                else if (a < month) { v = Math.round(a / day); u = 'hari'; }
+                else if (a < year) { v = Math.round(a / month); u = 'bulan'; }
+                else { v = Math.round(a / year); u = 'tahun'; }
+                return v.toLocaleString('id-ID') + ' ' + u + (diff >= 0 ? ' yang lalu' : ' dari sekarang');
+            }
+
+            function tickNow() {
+                const ms = Date.now();
+                document.getElementById('nowEpoch').textContent = Math.floor(ms / 1000).toLocaleString('id-ID');
+                document.getElementById('nowHuman').textContent = full(ms, tzSel.value);
+                document.getElementById('nowSec').textContent = Math.floor(ms / 1000);
+                document.getElementById('nowMs').textContent = ms;
+                document.getElementById('nowIso').textContent = new Date(ms).toISOString();
+            }
+
+            function renderTs() {
+                const raw = document.getElementById('tsInput').value.trim();
+                if (!raw) { ['tsLocal', 'tsUtc', 'tsRel'].forEach((id) => document.getElementById(id).textContent = '—'); return; }
+                let n = Number(raw);
+                if (!isFinite(n)) { document.getElementById('tsLocal').textContent = 'Angka tidak valid'; document.getElementById('tsUtc').textContent = '—'; document.getElementById('tsRel').textContent = '—'; return; }
+                const ms = unit === 's' ? n * 1000 : n;
+                document.getElementById('tsLocal').textContent = full(ms, tzSel.value);
+                document.getElementById('tsUtc').textContent = full(ms, 'UTC');
+                document.getElementById('tsRel').textContent = relative(ms);
+            }
+
+            function renderDt() {
+                const v = document.getElementById('dtInput').value;
+                if (!v) { document.getElementById('dtSec').textContent = '—'; document.getElementById('dtMs').textContent = '—'; return; }
+                const ms = new Date(v).getTime();
+                if (!isFinite(ms)) { document.getElementById('dtSec').textContent = '—'; document.getElementById('dtMs').textContent = '—'; return; }
+                document.getElementById('dtSec').textContent = Math.floor(ms / 1000);
+                document.getElementById('dtMs').textContent = ms;
+            }
+
+            function localInputValue(ms) {
+                const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000);
+                return d.toISOString().slice(0, 19);
+            }
+
+            document.getElementById('unitSeg').addEventListener('click', (e) => {
+                const b = e.target.closest('button');
+                if (!b) return;
+                unit = b.dataset.u;
+                Array.from(b.parentNode.children).forEach((c) => c.classList.toggle('active', c === b));
+                renderTs();
+            });
+            document.getElementById('tsInput').addEventListener('input', renderTs);
+            tzSel.addEventListener('change', () => { tickNow(); renderTs(); });
+            document.getElementById('useNow').addEventListener('click', () => {
+                document.getElementById('tsInput').value = String(unit === 's' ? Math.floor(Date.now() / 1000) : Date.now());
+                renderTs();
+            });
+            document.getElementById('dtInput').addEventListener('input', renderDt);
+            document.getElementById('fillNow').addEventListener('click', () => { document.getElementById('dtInput').value = localInputValue(Date.now()); renderDt(); });
+
+            document.querySelectorAll('.copyrow button').forEach((b) => b.addEventListener('click', async () => {
+                const el = document.getElementById(b.dataset.target);
+                if (!el || el.textContent === '—') return;
+                try { await navigator.clipboard.writeText(el.textContent); toast('Tersalin'); } catch (e) { toast('Tak bisa menyalin'); }
+            }));
+
+            document.getElementById('dtInput').value = localInputValue(Date.now());
+            renderDt();
+            tickNow();
+            setInterval(tickNow, 1000);
+        })();
+    </script>
+</body>
+
+</html>

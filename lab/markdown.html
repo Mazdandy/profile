@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pratinjau Markdown — Lab</title>
+    <meta name="description" content="Tulis Markdown di sebelah kiri, lihat hasil HTML-nya langsung di sebelah kanan. Berjalan sepenuhnya di peramban.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/markdown.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .md-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .md-grid textarea { min-height: 460px; }
+        .preview { min-height: 460px; padding: 20px; border: 2px solid var(--line); border-radius: 12px; background: #fff; overflow-wrap: break-word; }
+        .preview h1, .preview h2, .preview h3, .preview h4 { font-family: 'Poppins', sans-serif; line-height: 1.25; margin: 18px 0 8px; }
+        .preview h1 { font-size: 1.7rem; } .preview h2 { font-size: 1.4rem; } .preview h3 { font-size: 1.15rem; }
+        .preview p { margin: 10px 0; }
+        .preview ul, .preview ol { margin: 10px 0 10px 22px; }
+        .preview li { margin: 4px 0; }
+        .preview blockquote { border-left: 4px solid var(--teal); margin: 12px 0; padding: 4px 14px; color: var(--gray); background: rgba(78, 205, 196, .05); border-radius: 0 8px 8px 0; }
+        .preview code { font: 13px 'JetBrains Mono', monospace; background: #eef1f4; padding: 2px 6px; border-radius: 6px; }
+        .preview pre { background: var(--dark); color: #e8eaed; padding: 14px 16px; border-radius: 12px; overflow-x: auto; margin: 12px 0; }
+        .preview pre code { background: none; color: inherit; padding: 0; font-size: 13px; }
+        .preview a { color: #2f9e96; text-decoration: underline; }
+        .preview img { max-width: 100%; border-radius: 10px; }
+        .preview hr { border: none; border-top: 2px solid #eef1f4; margin: 18px 0; }
+        .preview del { color: var(--gray); }
+        .preview table { border-collapse: collapse; margin: 12px 0; }
+        .preview th, .preview td { border: 1px solid var(--line); padding: 7px 10px; }
+        .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        @media (max-width: 760px) { .md-grid { grid-template-columns: 1fr; } .md-grid textarea, .preview { min-height: 260px; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Pratinjau <span>Markdown</span></h1>
+        <p class="lead">Tulis Markdown di kiri, hasilnya langsung tampil di kanan. Cocok untuk menyusun catatan
+            atau draf tulisan tanpa aplikasi tambahan.</p>
+
+        <div class="panel">
+            <div class="toolbar">
+                <button id="copyHtml">Salin HTML</button>
+                <button id="copyMd">Salin Markdown</button>
+                <button id="sample">Contoh</button>
+                <button id="clear">Bersihkan</button>
+                <span class="meta" id="stats"></span>
+            </div>
+            <div class="md-grid">
+                <div>
+                    <label class="field" for="src">Markdown</label>
+                    <textarea id="src" spellcheck="false"></textarea>
+                </div>
+                <div>
+                    <label class="field">Pratinjau</label>
+                    <div class="preview" id="preview"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Tersalin!</div>
+
+    <script>
+        (function () {
+            const src = document.getElementById('src');
+            const preview = document.getElementById('preview');
+            const stats = document.getElementById('stats');
+            const toastEl = document.getElementById('toast');
+            let toastTimer = null;
+            function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500); }
+
+            const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+            // Cegah tautan berbahaya (javascript:, data:) keluar dari pratinjau.
+            function safeUrl(u) {
+                u = String(u).trim();
+                return /^(https?:\/\/|mailto:|#|\/)/i.test(u) ? u.replace(/"/g, '%22') : '#';
+            }
+
+            function inline(s) {
+                s = esc(s);
+                s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => `<img src="${safeUrl(url)}" alt="${alt}">`);
+                s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener">${t}</a>`);
+                s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+                s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+                s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+                s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+                s = s.replace(/(^|[^_])_([^_]+)_/g, '$1<em>$2</em>');
+                s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+                return s;
+            }
+
+            function md(text) {
+                const lines = text.replace(/\r\n?/g, '\n').split('\n');
+                let html = '';
+                let list = null;
+                const closeList = () => { if (list) { html += list === 'ul' ? '</ul>' : '</ol>'; list = null; } };
+
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+
+                    const fence = line.match(/^```(.*)$/);
+                    if (fence) {
+                        closeList();
+                        const code = [];
+                        i++;
+                        while (i < lines.length && !/^```/.test(lines[i])) { code.push(lines[i]); i++; }
+                        html += '<pre><code>' + esc(code.join('\n')) + '</code></pre>';
+                        continue;
+                    }
+
+                    if (/^\s*$/.test(line)) { closeList(); continue; }
+                    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { closeList(); html += '<hr>'; continue; }
+
+                    const h = line.match(/^(#{1,6})\s+(.*)$/);
+                    if (h) { closeList(); const lv = h[1].length; html += `<h${lv}>${inline(h[2])}</h${lv}>`; continue; }
+
+                    if (/^\s*>\s?/.test(line)) { closeList(); html += '<blockquote>' + inline(line.replace(/^\s*>\s?/, '')) + '</blockquote>'; continue; }
+
+                    const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+                    if (ul) { if (list !== 'ul') { closeList(); html += '<ul>'; list = 'ul'; } html += '<li>' + inline(ul[1]) + '</li>'; continue; }
+
+                    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+                    if (ol) { if (list !== 'ol') { closeList(); html += '<ol>'; list = 'ol'; } html += '<li>' + inline(ol[1]) + '</li>'; continue; }
+
+                    closeList();
+                    html += '<p>' + inline(line) + '</p>';
+                }
+                closeList();
+                return html;
+            }
+
+            function update() {
+                preview.innerHTML = md(src.value);
+                const words = src.value.trim() ? src.value.trim().split(/\s+/).length : 0;
+                stats.textContent = words + ' kata';
+                localStorage.setItem('lab.md', src.value);
+            }
+
+            async function copy(text, label) {
+                try { await navigator.clipboard.writeText(text); }
+                catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+                toast(label + ' tersalin');
+            }
+
+            const SAMPLE = [
+                '# Judul Besar',
+                '',
+                'Paragraf biasa dengan **tebal**, *miring*, `kode sebaris`, dan ~~coretan~~.',
+                '',
+                '## Daftar',
+                '- Item pertama',
+                '- Item kedua dengan [tautan](https://example.com)',
+                '',
+                '1. Langkah satu',
+                '2. Langkah dua',
+                '',
+                '> Kutipan: menulis adalah berpikir di atas kertas.',
+                '',
+                '```js',
+                'const pesan = "Halo, dunia!";',
+                'console.log(pesan);',
+                '```',
+                '',
+                '---',
+                '',
+                'Selesai.',
+            ].join('\n');
+
+            src.addEventListener('input', update);
+            document.getElementById('copyHtml').addEventListener('click', () => copy(preview.innerHTML, 'HTML'));
+            document.getElementById('copyMd').addEventListener('click', () => copy(src.value, 'Markdown'));
+            document.getElementById('clear').addEventListener('click', () => { src.value = ''; update(); });
+            document.getElementById('sample').addEventListener('click', () => { src.value = SAMPLE; update(); });
+
+            src.value = localStorage.getItem('lab.md') || SAMPLE;
+            update();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konverter Satuan — Lab</title>
+    <meta name="description" content="Konversi satuan panjang, berat, suhu, volume, luas, kecepatan, data, dan waktu lengkap dengan tabel semua satuan.">
+    <link rel="canonical" href="https://loveonthe.cloud/lab/unit.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="lab.css">
+    <style>
+        .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .convert { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end; }
+        .convert .mid { padding-bottom: 12px; }
+        .result { margin-top: 18px; background: linear-gradient(135deg, rgba(255, 107, 107, .07), rgba(78, 205, 196, .09)); border-radius: 14px; padding: 18px 20px; text-align: center; }
+        .result .out { font-family: 'Poppins', sans-serif; font-size: clamp(1.5rem, 6vw, 2.3rem); font-weight: 800; word-break: break-word; }
+        .result .sub { color: var(--gray); font-size: .88rem; margin-top: 4px; }
+        .utable { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: .88rem; }
+        .utable th, .utable td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #eef1f4; }
+        .utable th { color: var(--gray); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .5px; }
+        .utable td.num { font-family: 'JetBrains Mono', monospace; text-align: right; }
+        @media (max-width: 560px) { .convert { grid-template-columns: 1fr; } .convert .mid { display: none; } }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <a class="logo" href="index.php">✨ Mazdandy <span style="color:var(--teal)">/ Lab</span></a>
+        <a class="back" href="index.php">← Semua eksperimen</a>
+    </div>
+
+    <main class="wrap">
+        <h1>Konverter <span>Satuan</span></h1>
+        <p class="lead">Ubah nilai antar satuan dengan cepat. Hasil tampil langsung, plus tabel berisi
+            seluruh satuan pada kategori yang dipilih.</p>
+
+        <div class="panel">
+            <div class="cats" id="cats"></div>
+
+            <div class="convert">
+                <div>
+                    <label class="field" for="fromU">Dari</label>
+                    <select id="fromU"></select>
+                    <input type="number" id="value" value="1" step="any" style="margin-top:10px">
+                </div>
+                <div class="mid"><button id="swap" title="Tukar satuan">⇄</button></div>
+                <div>
+                    <label class="field" for="toU">Ke</label>
+                    <select id="toU"></select>
+                </div>
+            </div>
+
+            <div class="result">
+                <div class="out" id="out">—</div>
+                <div class="sub" id="outSub"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="tight">Semua satuan</h2>
+            <table class="utable">
+                <thead><tr><th>Satuan</th><th style="text-align:right">Nilai</th></tr></thead>
+                <tbody id="table"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            // Faktor konversi relatif terhadap satuan dasar tiap kategori.
+            const CATS = {
+                'Panjang': { units: { 'Milimeter (mm)': 0.001, 'Sentimeter (cm)': 0.01, 'Meter (m)': 1, 'Kilometer (km)': 1000, 'Inci (in)': 0.0254, 'Kaki (ft)': 0.3048, 'Yard (yd)': 0.9144, 'Mil (mi)': 1609.344, 'Mil laut (nmi)': 1852 } },
+                'Berat': { units: { 'Miligram (mg)': 1e-6, 'Gram (g)': 0.001, 'Kilogram (kg)': 1, 'Ton metrik (t)': 1000, 'Ounce (oz)': 0.028349523125, 'Pound (lb)': 0.45359237, 'Stone (st)': 6.35029318 } },
+                'Volume': { units: { 'Mililiter (mL)': 0.001, 'Liter (L)': 1, 'Meter kubik (m³)': 1000, 'Sendok teh (US)': 0.00492892159375, 'Sendok makan (US)': 0.01478676478125, 'Cangkir (US)': 0.2365882365, 'Pint (US)': 0.473176473, 'Galon (US)': 3.785411784 } },
+                'Luas': { units: { 'Milimeter persegi': 1e-6, 'Sentimeter persegi': 1e-4, 'Meter persegi': 1, 'Hektar (ha)': 10000, 'Kilometer persegi': 1e6, 'Kaki persegi (ft²)': 0.09290304, 'Acre': 4046.8564224 } },
+                'Kecepatan': { units: { 'Meter/detik (m/s)': 1, 'Kilometer/jam (km/h)': 1 / 3.6, 'Mil/jam (mph)': 0.44704, 'Knot': 0.5144444444, 'Kaki/detik (ft/s)': 0.3048 } },
+                'Data': { units: { 'Bit': 0.125, 'Byte': 1, 'Kilobyte (KB)': 1024, 'Megabyte (MB)': 1048576, 'Gigabyte (GB)': 1073741824, 'Terabyte (TB)': 1099511627776 } },
+                'Waktu': { units: { 'Milidetik': 0.001, 'Detik': 1, 'Menit': 60, 'Jam': 3600, 'Hari': 86400, 'Minggu': 604800, 'Bulan (30 hari)': 2592000, 'Tahun (365 hari)': 31536000 } },
+                'Suhu': { temp: true, units: { 'Celsius (°C)': 'C', 'Fahrenheit (°F)': 'F', 'Kelvin (K)': 'K', 'Rankine (°R)': 'R' } },
+            };
+
+            const catsEl = document.getElementById('cats');
+            const fromU = document.getElementById('fromU');
+            const toU = document.getElementById('toU');
+            const valueEl = document.getElementById('value');
+            const outEl = document.getElementById('out');
+            const outSub = document.getElementById('outSub');
+            const tableEl = document.getElementById('table');
+
+            let current = 'Panjang';
+
+            function tempToC(v, u) { return u === 'C' ? v : u === 'F' ? (v - 32) * 5 / 9 : u === 'K' ? v - 273.15 : v * 5 / 9 - 273.15; }
+            function cToTemp(c, u) { return u === 'C' ? c : u === 'F' ? c * 9 / 5 + 32 : u === 'K' ? c + 273.15 : (c + 273.15) * 9 / 5; }
+
+            function convert(v, from, to) {
+                const cat = CATS[current];
+                if (cat.temp) return cToTemp(tempToC(v, cat.units[from]), cat.units[to]);
+                return v * cat.units[from] / cat.units[to];
+            }
+
+            function fmt(n) {
+                if (!isFinite(n)) return '—';
+                if (n === 0) return '0';
+                const a = Math.abs(n);
+                if (a >= 1e12 || a < 1e-6) return n.toExponential(4).replace('e', ' ×10^');
+                let s = n.toPrecision(9);
+                if (s.indexOf('e') === -1 && s.indexOf('.') !== -1) s = s.replace(/0+$/, '').replace(/\.$/, '');
+                return s;
+            }
+
+            function shortUnit(name) { const m = name.match(/\(([^)]+)\)/); return m ? m[1] : name; }
+
+            function buildSelectors() {
+                const names = Object.keys(CATS[current].units);
+                fromU.innerHTML = names.map((n) => `<option>${n}</option>`).join('');
+                toU.innerHTML = names.map((n) => `<option>${n}</option>`).join('');
+                fromU.value = names[0];
+                toU.value = names[1] || names[0];
+            }
+
+            function render() {
+                const v = parseFloat(valueEl.value) || 0;
+                const from = fromU.value, to = toU.value;
+                const res = convert(v, from, to);
+                outEl.textContent = fmt(res) + ' ' + shortUnit(to);
+                outSub.textContent = fmt(v) + ' ' + from + '  →  ' + to;
+
+                const cat = CATS[current];
+                const rows = Object.keys(cat.units).map((name) => {
+                    const r = convert(v, from, name);
+                    return `<tr><td>${name}</td><td class="num">${fmt(r)}</td></tr>`;
+                });
+                tableEl.innerHTML = rows.join('');
+            }
+
+            catsEl.innerHTML = Object.keys(CATS).map((c) => `<button class="pill${c === current ? ' active' : ''}" data-cat="${c}">${c}</button>`).join('');
+
+            catsEl.addEventListener('click', (e) => {
+                const b = e.target.closest('.pill');
+                if (!b) return;
+                current = b.dataset.cat;
+                Array.from(catsEl.children).forEach((c) => c.classList.toggle('active', c === b));
+                buildSelectors();
+                render();
+            });
+            fromU.addEventListener('change', render);
+            toU.addEventListener('change', render);
+            valueEl.addEventListener('input', render);
+            document.getElementById('swap').addEventListener('click', () => {
+                const t = fromU.value; fromU.value = toU.value; toU.value = t; render();
+            });
+
+            buildSelectors();
+            render();
+        })();
+    </script>
+</body>
+
+</html>
